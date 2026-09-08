@@ -204,10 +204,13 @@ code,.tk{font-family:var(--mono);font-size:.86em;font-weight:500;background:var(
    ========================================================================== */
 .showcase{display:grid;grid-template-columns:1.78fr 1fr;gap:38px;margin-top:26px;flex:1;min-height:0}
 .art{border:2px solid var(--border-strong);overflow:hidden;background:var(--surface-sunken);min-height:0;position:relative}
-.art img{width:100%;height:100%;object-fit:cover;object-position:left top;display:block}
-.art.center img{object-position:center top}
-.art.contain{background:#29334A}
-.art.contain img{object-fit:contain;object-position:center center}
+/* la capture est toujours montrée en entier — on ne rogne jamais le bord d'un
+   écran, sinon on coupe un onglet ou une colonne et ça se voit. Le fond de la
+   boîte est assorti à celui de la capture pour que le calage soit invisible. */
+.art img{width:100%;height:100%;object-fit:contain;object-position:center center;display:block}
+.art.paper{background:#F7F8FA}
+.art.dark{background:#0B0B0D}
+.art.navy{background:#29334A}
 .showcase .txt{display:flex;flex-direction:column;min-height:0}
 .showcase .txt .ul{margin-top:2px}
 .showcase .txt .ul li{font-size:17.5px;line-height:1.42}
@@ -467,7 +470,7 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
     <div class="kicker">Un prototype cliquable</div>
     <h2 class="sm">Archie</h2>
     <div class="showcase">
-      <div class="art"><img src="img/archie.png" alt="Le prototype Archie : conversation, sources, idées et brouillons"></div>
+      <div class="art paper"><img src="img/archie.png" alt="Le prototype Archie : conversation, sources, idées et brouillons"></div>
       <div class="txt">
         <ul class="ul">
           <li>Le parcours complet de l'assistant de contenu — <b>Sources, Idées, Brouillons, Programmation</b></li>
@@ -490,7 +493,7 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
     <div class="kicker">Un outil interne</div>
     <h2 class="sm">On ne parle pas que d'écrans de produit.</h2>
     <div class="showcase">
-      <div class="art center"><img src="img/quiz.png" alt="Le DS Quiz : choix du mode de jeu et de la difficulté"></div>
+      <div class="art dark"><img src="img/quiz.png" alt="Le DS Quiz : choix du mode de jeu et de la difficulté"></div>
       <div class="txt">
         <ul class="ul">
           <li>Un jeu pour apprendre le design system : <b>cinq questions chronométrées</b>, une explication après chaque réponse, un classement</li>
@@ -512,7 +515,7 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
     <div class="kicker">Un cockpit de migration</div>
     <h2 class="sm">Outiller une décision, pas seulement dessiner un écran.</h2>
     <div class="showcase">
-      <div class="art"><img src="img/colorlab.png" alt="Color Lab : l'avancement de la migration des tokens, fichier par fichier"></div>
+      <div class="art dark"><img src="img/colorlab.png" alt="Color Lab : l'avancement de la migration des tokens, fichier par fichier"></div>
       <div class="txt">
         <ul class="ul">
           <li>Résout la palette V3 et la teste <b>en direct sur les vrais composants</b></li>
@@ -535,7 +538,7 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
     <div class="kicker">Et la même chose dans Figma</div>
     <h2 class="sm">Calendar · List View</h2>
     <div class="showcase">
-      <div class="art contain"><img src="img/figma-board.png" alt="Le board Figma Calendar List View : un écran complet posé sur une section navy, avec son annotation"></div>
+      <div class="art navy"><img src="img/figma-board.png" alt="Le board Figma Calendar List View : un écran complet posé sur une section navy, avec son annotation"></div>
       <div class="txt">
         <ul class="ul">
           <li>Monté avec Claude à partir des <b>composants publiés</b> du design system</li>

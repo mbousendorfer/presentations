@@ -1,8 +1,12 @@
 {
   "title": "Montrer, pas décrire",
-  "subtitle": "Atelier — produire de l'UI Agorapulse avec Claude",
-  "description": "Deux heures, mains sur le clavier : le mode plan, le skill /design-guidelines, un prototype HTML puis le passage en Figma.",
-  "date": "2026-08-14",
-  "tags": ["Atelier", "Claude", "Design System"],
+  "subtitle": "Comment je travaille avec Claude — et ce que ça change pour vous",
+  "description": "Quatre objets réels faits avec Claude, la carte de l'outillage (mode plan, CLAUDE.md, skills, MCP), et le geste qui met le design system dans la boucle.",
+  "date": "2026-09-08",
+  "tags": [
+    "Claude",
+    "Design System",
+    "Product"
+  ],
   "accent": "#FF6726"
 }

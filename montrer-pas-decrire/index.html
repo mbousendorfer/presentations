@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Montrer, pas décrire — Agorapulse</title>
-<meta name="description" content="Atelier — produire de l'UI Agorapulse avec Claude et le skill /design-guidelines.">
+<meta name="description" content="Comment je travaille avec Claude pour produire de l'UI Agorapulse — et ce que ça change pour les PM.">
 
 <!-- ==========================================================================
      TYPOGRAPHIE
      Averta Std — la police de marque — pour tout le texte de lecture.
-     Azeret Mono pour l'appareil technique : commandes, chemins, tokens, cotes.
+     Azeret Mono pour l'appareil technique : commandes, chemins, cotes.
      Les .woff2 sont ceux du repo (assets/fonts), partagés par toutes les pages.
      ========================================================================== -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,20 +25,20 @@
 
 /* ==========================================================================
    === TOKENS DU DECK =======================================================
-   Le deck parle du design system : il est lui-même bâti sur des rôles, pas
-   sur des valeurs posées à la main.
+   Le deck parle du design system : il est lui-même bâti sur des rôles,
+   pas sur des valeurs posées à la main.
    ========================================================================== */
 :root{
   /* ref — les primitives */
   --white:#FFFFFF;
-  --ink-1000:#101827; --ink-800:#2A3away; --ink-600:#5E6E86; --ink-400:#8D9AAB;
+  --ink-1000:#101827; --ink-600:#5E6E86; --ink-400:#8D9AAB;
   --ink-200:#DFE3E8; --ink-100:#EDEFF2; --ink-050:#F9F9FA;
   --orange:#FF6726; --orange-soft:#FFF5F2; --orange-deep:#B03F06;
   --blue:#178DFE;  --blue-soft:#F3F8FF;  --blue-deep:#086DC9;
   --green:#11B43A; --green-soft:#F3FAF3; --green-deep:#097F26;
   --red:#FD4F42;   --red-soft:#FFF5F4;   --red-deep:#C50B0C;
-  --purple:#6554C0; --purple-soft:#F7F7FF; --purple-deep:#51419F;
-  --yellow:#C18A0E; --yellow-soft:#FCF7EF;
+  --purple:#6554C0; --purple-soft:#F7F7FF;
+  --yellow:#C18A0E;
   --menthol:#11ABA6;
 
   /* sys — les rôles */
@@ -119,7 +119,7 @@ code,.tk{font-family:var(--mono);font-size:.86em;font-weight:500;background:var(
 .tk.green{background:var(--green-soft);border-color:rgba(17,180,58,.3);color:var(--green-deep)}
 .tk.red{background:var(--red-soft);border-color:rgba(253,79,66,.32);color:var(--red-deep)}
 /* variante sur fond sombre : sinon la puce devient un bloc blanc illisible */
-.slide.divider .tk,.lab .tk,.panel.dark .tk{
+.slide.divider .tk,.panel.dark .tk{
   background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
 
 /* ==========================================================================
@@ -149,6 +149,7 @@ code,.tk{font-family:var(--mono);font-size:.86em;font-weight:500;background:var(
 .claim{display:grid;grid-template-columns:46px 1fr;gap:18px;padding:22px 0;border-bottom:1px solid var(--border-subtle);align-items:start}
 .claims:not(.one) .claim:nth-child(odd){border-right:1px solid var(--border-subtle);padding-right:46px}
 .claims:not(.one) .claim:nth-child(even){padding-left:46px}
+.claims.labels .claim{grid-template-columns:150px 1fr}
 .claim .n{font:700 13px/1 var(--mono);letter-spacing:.1em;color:var(--text-tertiary);white-space:nowrap;padding-top:11px}
 .cb h3{font-family:var(--disp);font-weight:800;font-size:34px;line-height:1.1;letter-spacing:-.028em}
 .cb p{font-family:var(--sans);font-weight:500;font-size:19px;line-height:1.5;color:var(--text-secondary);margin-top:12px}
@@ -177,6 +178,13 @@ code,.tk{font-family:var(--mono);font-size:.86em;font-weight:500;background:var(
 .panel.dark .body p b{color:#fff}
 .panel.accent{border-color:var(--accent)}
 .panel.accent>header{border-bottom-color:var(--accent);background:var(--orange-soft);color:var(--orange-deep)}
+/* pied de panneau : la phrase de chute est calée en bas et séparée par un
+   filet — sans ça, le margin-top:auto ouvre un trou au milieu du panneau */
+.panel .body p.foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--border-subtle);font-size:18px}
+.panel.dark .body p.foot{border-top-color:rgba(255,255,255,.22)}
+.panel.bad .body p.foot{border-top-color:rgba(253,79,66,.32)}
+.panel.good .body p.foot{border-top-color:rgba(17,180,58,.3)}
+.panel.accent .body p.foot{border-top-color:rgba(255,103,38,.35)}
 
 /* liste à puces carrées dans un panneau */
 .ul{list-style:none;display:flex;flex-direction:column;gap:12px}
@@ -185,33 +193,38 @@ code,.tk{font-family:var(--mono);font-size:.86em;font-weight:500;background:var(
 .ul li b{color:var(--text-default);font-weight:700}
 .panel.dark .ul li{color:var(--invert-fg-soft)}
 .panel.dark .ul li b{color:#fff}
-.ul.tight li{font-size:17px;gap:9px}
+.ul.tight li{font-size:17px}
 .ul.no li::before{background:var(--red)}
 .ul.yes li::before{background:var(--green)}
 
 /* ==========================================================================
-   === COMPOSANT : bloc de prompt à copier =================================
-   La matière première de l'atelier : ce qu'on tape vraiment.
+   === COMPOSANT : vitrine — une capture + son commentaire =================
+   C'est le composant central du deck : on montre l'objet réel, on l'explique
+   à côté. L'image est cadrée par la boîte, jamais l'inverse.
+   ========================================================================== */
+.showcase{display:grid;grid-template-columns:1.78fr 1fr;gap:38px;margin-top:26px;flex:1;min-height:0}
+.art{border:2px solid var(--border-strong);overflow:hidden;background:var(--surface-sunken);min-height:0;position:relative}
+.art img{width:100%;height:100%;object-fit:cover;object-position:left top;display:block}
+.art.center img{object-position:center top}
+.art.contain{background:#29334A}
+.art.contain img{object-fit:contain;object-position:center center}
+.showcase .txt{display:flex;flex-direction:column;min-height:0}
+.showcase .txt .ul{margin-top:2px}
+.showcase .txt .ul li{font-size:17.5px;line-height:1.42}
+.showcase .rule-strip{padding:20px 22px;gap:0;flex-direction:column;align-items:flex-start}
+.showcase .rule-strip .lbl{margin-bottom:10px}
+.showcase .rule-strip span{font-size:20px}
+
+/* ==========================================================================
+   === COMPOSANT : bloc de prompt / d'extrait ==============================
    ========================================================================== */
 .prompt{background:var(--invert-bg);color:#E9EEF6;border-left:8px solid var(--accent);
   padding:26px 30px;font:400 19px/1.62 var(--mono);white-space:pre-wrap;overflow:hidden}
-.prompt .c{color:#7C8CA5}                 /* commentaire */
-.prompt .k{color:var(--accent);font-weight:700}   /* commande, skill */
-.prompt .v{color:#7FD69B}                 /* valeur, chemin */
+.prompt .c{color:#7C8CA5}
+.prompt .k{color:var(--accent);font-weight:700}
+.prompt .v{color:#7FD69B}
 .prompt.sm{font-size:16px;line-height:1.6;padding:20px 24px}
 .prompt.xs{font-size:14.5px;line-height:1.6;padding:18px 22px}
-
-/* ==========================================================================
-   === COMPOSANT : les trois tiers de tokens ===============================
-   ========================================================================== */
-.tiers{display:flex;flex-direction:column;border-top:3px solid var(--border-strong);margin-top:28px}
-.tier{display:grid;grid-template-columns:120px 300px 1fr 420px;gap:26px;align-items:center;
-  padding:24px 0;border-bottom:1px solid var(--border-subtle)}
-.tier .rank{font:900 44px/1 var(--disp);color:var(--ink-200);letter-spacing:-.04em}
-.tier.on .rank{color:var(--accent)}
-.tier .name{font-family:var(--mono);font-weight:700;font-size:24px;letter-spacing:-.01em}
-.tier .what{font-family:var(--sans);font-weight:600;font-size:21px;line-height:1.35}
-.tier .ex{font-family:var(--mono);font-weight:400;font-size:15px;line-height:1.55;color:var(--text-secondary)}
 
 /* ==========================================================================
    === COMPOSANT : tableau ==================================================
@@ -229,9 +242,9 @@ code,.tk{font-family:var(--mono);font-size:.86em;font-weight:500;background:var(
 .tbl tr:last-child td{border-bottom:0}
 
 /* ==========================================================================
-   === COMPOSANT : étapes numérotées en colonne ============================
+   === COMPOSANT : étapes numérotées =======================================
    ========================================================================== */
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:3px solid var(--border-strong);margin-top:30px;flex:1;min-height:0}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);border-top:3px solid var(--border-strong);margin-top:30px;flex:1;min-height:0}
 .steps.three{grid-template-columns:repeat(3,1fr)}
 .step{padding:26px 34px 26px 0;border-right:1px solid var(--border-subtle);display:flex;flex-direction:column}
 .step:last-child{border-right:0}
@@ -242,37 +255,7 @@ code,.tk{font-family:var(--mono);font-size:.86em;font-weight:500;background:var(
 .step .flag{margin-top:auto;padding-top:18px;font:500 14px/1.5 var(--mono);color:var(--text-tertiary)}
 
 /* ==========================================================================
-   === COMPOSANT : la carte de lab =========================================
-   ========================================================================== */
-.lab{background:var(--invert-bg);color:var(--invert-fg);flex:1;min-height:0;margin-top:28px;
-  display:grid;grid-template-columns:1fr 1fr;gap:0}
-.lab .left{padding:38px 44px;border-right:1px solid rgba(255,255,255,.18);display:flex;flex-direction:column}
-.lab .right{padding:38px 44px;display:flex;flex-direction:column}
-.lab .lbl{font:700 13px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
-.lab h3{font-family:var(--disp);font-weight:900;font-size:52px;line-height:1;letter-spacing:-.04em;margin-top:16px}
-.lab p{font-family:var(--sans);font-weight:500;font-size:20px;line-height:1.5;color:var(--invert-fg-soft);margin-top:20px}
-.lab p b{color:#fff;font-weight:700}
-.lab .ul li{color:var(--invert-fg-soft);font-size:18.5px}
-.lab .ul li b{color:#fff}
-.lab .clock{margin-top:auto;padding-top:24px;border-top:1px solid rgba(255,255,255,.2);
-  font:700 15px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#fff}
-.lab .clock span{color:rgba(255,255,255,.5);font-weight:500;margin-left:14px;letter-spacing:.06em;text-transform:none}
-
-/* ==========================================================================
-   === COMPOSANT : checklist ===============================================
-   ========================================================================== */
-/* les lignes se répartissent la hauteur libre : sinon la liste se tasse en
-   haut et laisse une bande morte au-dessus de la chute */
-.chk{display:grid;grid-template-columns:1fr 1fr;gap:0 60px;margin-top:28px;border-top:3px solid var(--border-strong);flex:1;min-height:0;align-content:stretch}
-.chk .it{display:grid;grid-template-columns:40px 1fr;gap:16px;padding:22px 0;border-bottom:1px solid var(--border-subtle);align-items:start}
-.chk .box{width:26px;height:26px;border:2px solid var(--border-strong);margin-top:4px;position:relative}
-.chk .box::after{content:'';position:absolute;left:6px;top:2px;width:9px;height:15px;
-  border:solid var(--accent);border-width:0 3px 3px 0;transform:rotate(42deg)}
-.chk .t{font-family:var(--disp);font-weight:800;font-size:24px;line-height:1.16;letter-spacing:-.02em}
-.chk .d{font-family:var(--mono);font-weight:400;font-size:15.5px;line-height:1.55;color:var(--text-secondary);margin-top:9px}
-
-/* ==========================================================================
-   === COMPOSANT : bandeau de règle ========================================
+   === COMPOSANT : bandeau de règle et chute ===============================
    ========================================================================== */
 .rule-strip{display:flex;align-items:center;gap:26px;background:var(--surface-sunken);
   border-left:8px solid var(--accent);padding:24px 30px;margin-top:26px}
@@ -281,23 +264,9 @@ code,.tk{font-family:var(--mono);font-size:.86em;font-weight:500;background:var(
 .rule-strip.red{border-left-color:var(--red);background:var(--red-soft)}
 .rule-strip.red .lbl{color:var(--red-deep)}
 
-/* la chute : un bloc inversé qui ferme la slide */
 .exit{margin-top:auto;background:var(--invert-bg);color:#fff;padding:26px 32px;display:flex;align-items:center;gap:26px}
 .exit .lbl{font:700 13px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--accent);flex:none}
 .exit span{font-family:var(--sans);font-weight:600;font-size:23px;line-height:1.4}
-
-/* ==========================================================================
-   === COMPOSANT : sommaire ================================================
-   ========================================================================== */
-.toc{display:flex;flex-direction:column;border-top:3px solid var(--border-strong);margin-top:30px;flex:1;min-height:0}
-.toc a{display:grid;grid-template-columns:110px 1fr 300px;gap:30px;align-items:baseline;
-  padding:24px 0;border-bottom:1px solid var(--border-subtle);text-decoration:none;color:inherit;cursor:pointer;
-  transition:padding-left .18s ease}
-.toc a:hover{padding-left:14px}
-.toc a .n{font:700 14px/1 var(--mono);letter-spacing:.16em;color:var(--text-tertiary)}
-.toc a .t{font-family:var(--disp);font-weight:800;font-size:38px;line-height:1.06;letter-spacing:-.03em}
-.toc a:hover .t{color:var(--accent)}
-.toc a .d{font-family:var(--mono);font-weight:400;font-size:15px;line-height:1.5;color:var(--text-secondary)}
 
 /* ==========================================================================
    === COUVERTURE ==========================================================
@@ -307,7 +276,7 @@ code,.tk{font-family:var(--mono);font-size:.86em;font-weight:500;background:var(
   text-transform:uppercase;margin-top:30px;max-width:1400px}
 .cover h1 .hi{background:var(--accent);color:var(--on-accent);padding:0 6px 10px 16px;display:inline-block}
 .cover .sub{font-family:var(--disp);font-weight:700;font-size:34px;line-height:1.3;margin-top:44px;max-width:1120px}
-.cover .desc{font-family:var(--disp);font-weight:500;font-size:24px;line-height:1.5;color:var(--text-secondary);margin-top:18px;max-width:1000px}
+.cover .desc{font-family:var(--disp);font-weight:500;font-size:24px;line-height:1.5;color:var(--text-secondary);margin-top:18px;max-width:1040px}
 .modules{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);border-top:3px solid var(--border-strong)}
 .mod{padding:26px 40px 6px 0;border-right:1px solid var(--border-subtle)}
 .mod:last-child{border-right:0;padding-right:0}
@@ -321,9 +290,9 @@ code,.tk{font-family:var(--mono);font-size:.86em;font-weight:500;background:var(
 @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 .slide.active .topbar,.slide.active .kicker,.slide.active h2,.slide.active .lede,
 .slide.active .num,.slide.active .meta,
-.slide.active .claim,.slide.active .panel,.slide.active .tier,.slide.active .step,
-.slide.active .prompt,.slide.active .rule-strip,.slide.active .exit,.slide.active .lab,
-.slide.active .tbl,.slide.active .chk .it,.slide.active .toc a,
+.slide.active .claim,.slide.active .panel,.slide.active .step,
+.slide.active .prompt,.slide.active .rule-strip,.slide.active .exit,
+.slide.active .tbl,.slide.active .toc a,.slide.active .art,.slide.active .showcase .txt,
 .slide.active .cover h1,.slide.active .cover .sub,.slide.active .cover .desc,.slide.active .mod{
   animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
 .slide.active .topbar{animation-delay:.02s}
@@ -334,22 +303,17 @@ code,.tk{font-family:var(--mono);font-size:.86em;font-weight:500;background:var(
 .slide.active .cover .sub{animation-delay:.44s}
 .slide.active .cover .desc{animation-delay:.52s}
 .slide.active .tbl,.slide.active .meta{animation-delay:.3s}
-.slide.active .claim:nth-child(1),.slide.active .panel:nth-child(1),.slide.active .tier:nth-child(1),
-.slide.active .step:nth-child(1),.slide.active .toc a:nth-child(1),.slide.active .chk .it:nth-child(1),
-.slide.active .mod:nth-child(1){animation-delay:.3s}
-.slide.active .claim:nth-child(2),.slide.active .panel:nth-child(2),.slide.active .tier:nth-child(2),
-.slide.active .step:nth-child(2),.slide.active .toc a:nth-child(2),.slide.active .chk .it:nth-child(2),
-.slide.active .mod:nth-child(2){animation-delay:.36s}
-.slide.active .claim:nth-child(3),.slide.active .panel:nth-child(3),.slide.active .tier:nth-child(3),
-.slide.active .step:nth-child(3),.slide.active .toc a:nth-child(3),.slide.active .chk .it:nth-child(3),
-.slide.active .mod:nth-child(3){animation-delay:.42s}
-.slide.active .claim:nth-child(4),.slide.active .step:nth-child(4),.slide.active .toc a:nth-child(4),
-.slide.active .chk .it:nth-child(4){animation-delay:.48s}
-.slide.active .claim:nth-child(5),.slide.active .toc a:nth-child(5),.slide.active .chk .it:nth-child(5){animation-delay:.54s}
-.slide.active .claim:nth-child(6),.slide.active .toc a:nth-child(6),.slide.active .chk .it:nth-child(6){animation-delay:.6s}
-.slide.active .claim:nth-child(n+7),.slide.active .toc a:nth-child(n+7),.slide.active .chk .it:nth-child(n+7){animation-delay:.66s}
+.slide.active .art{animation-delay:.3s}
+.slide.active .showcase .txt{animation-delay:.4s}
+.slide.active .claim:nth-child(1),.slide.active .panel:nth-child(1),
+.slide.active .step:nth-child(1),.slide.active .mod:nth-child(1){animation-delay:.3s}
+.slide.active .claim:nth-child(2),.slide.active .panel:nth-child(2),
+.slide.active .step:nth-child(2),.slide.active .mod:nth-child(2){animation-delay:.36s}
+.slide.active .claim:nth-child(3),.slide.active .panel:nth-child(3),
+.slide.active .step:nth-child(3),.slide.active .mod:nth-child(3){animation-delay:.42s}
+.slide.active .claim:nth-child(4),.slide.active .step:nth-child(4){animation-delay:.48s}
+.slide.active .claim:nth-child(n+5){animation-delay:.54s}
 .slide.active .prompt{animation-delay:.34s}
-.slide.active .lab{animation-delay:.3s}
 .slide.active .rule-strip,.slide.active .exit{animation-delay:.5s}
 
 /* ==========================================================================
@@ -396,269 +360,293 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
 <div class="stage" id="stage">
 
 <!-- === 01 — COUVERTURE ================================================== -->
-<section class="slide cover-slide active" data-title="Couverture">
+<section class="slide active" data-title="Couverture">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Atelier · <b>2 h</b></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Partage · <b>Claude</b></span></div>
   <div class="cover">
     <div class="kicker">Claude · Design System</div>
     <h1>Montrer,<br>pas <span class="hi">décrire</span></h1>
-    <p class="sub">Produire de l'UI Agorapulse avec Claude, sans passer par la case « je t'explique l'écran ».</p>
-    <p class="desc">Deux heures, votre ticket, votre clavier. On repart avec un écran ouvrable dans le navigateur.</p>
+    <p class="sub">Comment je travaille avec Claude — et ce que ça change pour vous.</p>
+    <p class="desc">Ce que j'ai construit, avec quels outils, et le seul geste qui sépare un écran juste d'un écran seulement plausible.</p>
     <div class="modules">
-      <div class="mod"><div class="n">01</div><div class="t">Le geste</div><div class="d">Mode plan, contexte,<br>et pourquoi ça dérive</div></div>
-      <div class="mod"><div class="n">02</div><div class="t">L'écran en HTML</div><div class="d">/design-guidelines,<br>composants et tokens</div></div>
-      <div class="mod"><div class="n">03</div><div class="t">Le passage en Figma</div><div class="d">Votre fichier,<br>les instances du DS</div></div>
+      <div class="mod"><div class="n">PARTIE I</div><div class="t">Ce que ça donne</div><div class="d">Quatre objets réels,<br>tous faits avec Claude</div></div>
+      <div class="mod"><div class="n">PARTIE II</div><div class="t">La carte du territoire</div><div class="d">Claude Code, skills, MCP —<br>de quoi on parle au juste</div></div>
+      <div class="mod"><div class="n">PARTIE III</div><div class="t">Le geste juste</div><div class="d">Le design system<br>dans la boucle</div></div>
     </div>
   </div>
   <div class="progress"><i></i></div><div class="folio">01</div>
 </section>
 
-<!-- === 02 — CE QU'ON VISE ============================================== -->
-<section class="slide" data-title="Ce qu'on vise" data-sec="Cadrage">
+<!-- === 02 — VOUS BRICOLEZ DÉJÀ ========================================== -->
+<section class="slide" data-title="Vous bricolez déjà" data-sec="Le point de départ">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Cadrage</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Le point de départ</span></div>
   <div class="canvas">
-    <div class="kicker">Le contrat de l'atelier</div>
-    <h2>À 12 h 00, chacun a un écran.</h2>
-    <p class="lede">Pas une maquette parfaite. Un écran <b>fait avec les vrais composants du design system</b>, ouvrable dans un navigateur, collable dans un ticket. Assez juste pour que la conversation avec un designer ou un dev parte du bon endroit.</p>
+    <div class="kicker">Constat</div>
+    <h2>Vous bricolez déjà. Et c'est plutôt bon signe.</h2>
+    <p class="lede">Trois familles d'outils circulent dans l'équipe. Aucune n'est mauvaise, et je ne suis pas là pour vous en priver. Simplement, <b>aucune ne connaît notre design system</b> — et ça se voit à l'arrivée.</p>
     <div class="panels three">
       <div class="panel">
-        <header>Ce que vous gagnez</header>
+        <header>Claude Design, claude.ai</header>
         <div class="body">
+          <p>Un écran en deux minutes, souvent très propre.</p>
           <ul class="ul tight">
-            <li>Une spec qu'on <b>voit</b> au lieu de la lire</li>
-            <li>Les questions difficiles qui sortent <b>avant</b> le dev</li>
-            <li>Un aller-retour de moins avec le design</li>
+            <li>Sait prendre un design system en entrée</li>
+            <li>Mais <b>pas le nôtre</b> sans un vrai travail de mise en place</li>
           </ul>
         </div>
       </div>
       <div class="panel">
-        <header>Ce que ça ne remplace pas</header>
+        <header>Claude Code, sans le skill</header>
         <div class="body">
-          <ul class="ul tight no">
-            <li>Le travail de <b>conception</b> d'un designer</li>
-            <li>Une <b>recherche utilisateur</b></li>
-            <li>Une <b>décision de produit</b> — l'outil n'en prend aucune</li>
+          <p>Le bon outil, au bon endroit. Il lui manque une seule chose.</p>
+          <ul class="ul tight">
+            <li>Il ne sait pas où sont nos composants</li>
+            <li>Le rattrapage est <b>court</b> — c'est l'objet de la partie III</li>
           </ul>
         </div>
       </div>
-      <div class="panel accent">
-        <header>La règle du jeu</header>
+      <div class="panel">
+        <header>Lovable, v0, Figma Make</header>
         <div class="body">
+          <p>Conçus pour partir de zéro, vite et joli.</p>
           <ul class="ul tight">
-            <li>On travaille sur <b>vos vrais tickets</b></li>
-            <li>Personne ne regarde par-dessus votre épaule</li>
-            <li>Un écran moche mais juste vaut mieux qu'un beau faux</li>
+            <li>Excellents pour une démo jetable</li>
+            <li>Le chemin vers l'ADS <b>n'existe pas</b></li>
           </ul>
         </div>
       </div>
     </div>
+    <div class="exit"><span class="lbl">Le vrai sujet</span><span>Le problème n'est jamais l'outil. C'est ce qu'il sait de nous au moment où il écrit.</span></div>
   </div>
   <div class="progress"><i></i></div><div class="folio">02</div>
 </section>
 
-<!-- === 03 — AVANT L'ATELIER : LA CHECKLIST ============================= -->
-<section class="slide" data-title="Avant l'atelier" data-sec="Cadrage">
+<!-- === 03 — POURQUOI ÇA SORT GÉNÉRIQUE ================================== -->
+<section class="slide" data-title="Pourquoi ça sort générique" data-sec="Le point de départ">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Cadrage · <b>à faire avant de venir</b></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Le point de départ</span></div>
   <div class="canvas">
-    <div class="kicker">Prérequis</div>
-    <h2 class="sm">Six cases à cocher avant de s'asseoir.</h2>
-    <div class="chk">
-      <div class="it"><div class="box"></div><div><div class="t">Claude Code installé et connecté</div><div class="d">CLI, app ou extension IDE — au choix.<br>Compte Agorapulse.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Le plugin <span class="tk accent">design-guidelines</span></div><div class="d">Installé depuis la marketplace Agorapulse.<br>Vérifier : taper <span class="tk">/design-lookup button</span>.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Un accès en lecture à <span class="tk">agorapulse/design</span></div><div class="d">Le skill y lit les specs en direct.<br>Vérifier : <span class="tk">gh auth status</span>.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Le plugin Figma connecté</div><div class="d">Pour le module 3.<br>Vérifier : <span class="tk">/plugin</span> → Figma « Connected ».</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Un dossier de projet vide</div><div class="d">Un dossier à vous, par exemple<br><span class="tk">~/protos/</span>. C'est là que Claude écrira.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Un ticket Shortcut sous la main</div><div class="d">Un vrai, en cours. Idéalement un écran<br>ou un bout d'écran, pas une refonte.</div></div></div>
+    <div class="kicker">Le diagnostic</div>
+    <h2>Sans contexte, il produit une UI <span class="hi">vraisemblable</span>.</h2>
+    <p class="lede">Un modèle produit ce qui ressemble le plus à ce qu'il a lu. À défaut d'Agorapulse, il produit du SaaS générique — crédible, cohérent, et faux. Quatre symptômes, toujours les mêmes.</p>
+    <div class="claims fill">
+      <div class="claim"><span class="n">01</span><div class="cb"><h3>Des couleurs qui ne veulent rien dire</h3><p>Un bleu parce que c'est joli, un violet pour décorer. <b>Chez nous, chaque famille porte un sens précis</b> — on y revient en partie III.</p></div></div>
+      <div class="claim"><span class="n">02</span><div class="cb"><h3>Des composants réinventés</h3><p>Une modale refaite à la main alors que le DS en livre une. Elle ressemble ; elle n'a ni les états, ni la gestion du focus, ni l'accessibilité.</p></div></div>
+      <div class="claim"><span class="n">03</span><div class="cb"><h3>Des écarts invisibles à l'œil</h3><p>12 px au lieu de 16, un gris juste à côté du bon. <b>Personne ne le voit sur une slide.</b> Tout le monde le voit une fois posé à côté du reste du produit.</p></div></div>
+      <div class="claim"><span class="n">04</span><div class="cb"><h3>Des états oubliés</h3><p>Vide, chargement, erreur. C'est la première chose qu'un dev vous demandera, et la dernière à laquelle une génération pense spontanément.</p></div></div>
     </div>
-    <div class="rule-strip red"><span class="lbl">Si une case manque</span><span>Venez quand même — on a une slide de dépannage à la fin, et un voisin.</span></div>
+    <div class="exit"><span class="lbl">La cause</span><span>Rien de tout ça n'est un défaut du modèle. C'est un défaut de contexte — et le contexte, ça se fournit.</span></div>
   </div>
   <div class="progress"><i></i></div><div class="folio">03</div>
 </section>
 
-<!-- === 04 — SOMMAIRE =================================================== -->
-<section class="slide" data-title="Le déroulé" data-sec="Cadrage">
+<!-- === 04 — SECTION I =================================================== -->
+<section class="slide divider" data-title="I · Ce que j'ai construit" data-sec="Partie I">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Cadrage</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Partie I</span></div>
   <div class="canvas">
-    <div class="kicker">Deux heures</div>
-    <h2>Le déroulé.</h2>
-    <div class="toc">
-      <a data-go="6"><span class="n">I · 25 MIN</span><span class="t">Le geste</span><span class="d">Pourquoi ça dérive, et les trois choses qui changent tout</span></a>
-      <a data-go="15"><span class="n">II · 50 MIN</span><span class="t">L'écran en HTML</span><span class="d">Le skill, les composants, les tokens — puis votre ticket</span></a>
-      <a data-go="26"><span class="n">III · 35 MIN</span><span class="t">Le passage en Figma</span><span class="d">Votre fichier, les instances publiées, les garde-fous</span></a>
-      <a data-go="33"><span class="n">IV · 10 MIN</span><span class="t">Après l'atelier</span><span class="d">Où s'arrête le PM, le mémo, le dépannage</span></a>
+    <div class="num">PARTIE I</div>
+    <h2>Ce que<br>j'ai construit</h2>
+    <p class="lede">Quatre objets réels, tous faits avec Claude, tous sur le design system. <b>Pas des démos montées pour l'occasion</b> — des choses qui servent, dont trois tournent en ligne.</p>
+    <div class="meta">
+      <div><b>Un prototype</b>Archie, cliquable<br>et en ligne</div>
+      <div><b>Un outil interne</b>Un quiz pour apprendre<br>le design system</div>
+      <div><b>Un cockpit</b>Color Lab, qui pilote<br>la migration V3</div>
+      <div><b>Un board</b>Un écran calendrier<br>monté dans Figma</div>
     </div>
-    <div class="exit"><span class="lbl">Rappel</span><span>Les deux labs font 80 des 120 minutes. Le reste, c'est du cadrage — on ne s'y attarde pas.</span></div>
   </div>
   <div class="progress"><i></i></div><div class="folio">04</div>
 </section>
 
-<!-- === 05 — SECTION I ================================================== -->
-<section class="slide divider" data-title="I · Le geste" data-sec="Section I">
+<!-- === 05 — ARCHIE ====================================================== -->
+<section class="slide" data-title="Archie" data-sec="I · Ce que j'ai construit">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Section I</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · 01</span></div>
   <div class="canvas">
-    <div class="num">MODULE I · 25 MINUTES</div>
-    <h2>Le geste</h2>
-    <p class="lede">Claude sait déjà écrire de l'UI. Le problème n'est jamais là. Le problème, c'est qu'<b>il en écrit une plausible plutôt que la nôtre</b> — et qu'on ne s'en aperçoit qu'au moment où un dev la lit.</p>
-    <div class="meta">
-      <div><b>On voit</b>Pourquoi ça dérive<br>Le mode plan<br>L'anatomie d'un prompt</div>
-      <div><b>On installe</b>Le contexte projet<br>Le skill du design system</div>
-      <div><b>On ne fait pas</b>Encore de code<br>— ça vient au module II</div>
+    <div class="kicker">Un prototype cliquable</div>
+    <h2 class="sm">Archie</h2>
+    <div class="showcase">
+      <div class="art"><img src="img/archie.png" alt="Le prototype Archie : conversation, sources, idées et brouillons"></div>
+      <div class="txt">
+        <ul class="ul">
+          <li>Le parcours complet de l'assistant de contenu — <b>Sources, Idées, Brouillons, Programmation</b></li>
+          <li>Un vrai parcours, pas une image : on clique, ça répond</li>
+          <li>Chaque bouton, chaque champ vient du DS — <b>rien n'est dessiné à la main</b></li>
+          <li>Sert à trancher des questions de produit avant qu'une ligne parte en développement</li>
+        </ul>
+        <div class="rule-strip" style="margin-top:auto"><span class="lbl">Ce que ça remplace</span><span>Quinze pages de spécification que personne ne lit jusqu'au bout.</span></div>
+      </div>
     </div>
   </div>
   <div class="progress"><i></i></div><div class="folio">05</div>
 </section>
 
-<!-- === 06 — POURQUOI ÇA DÉRIVE ========================================= -->
-<section class="slide" data-title="Pourquoi ça dérive" data-sec="I · Le geste">
+<!-- === 06 — DS QUIZ ===================================================== -->
+<section class="slide" data-title="Le DS Quiz" data-sec="I · Ce que j'ai construit">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · Le geste</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · 02</span></div>
   <div class="canvas">
-    <div class="kicker">Le diagnostic</div>
-    <h2>Sans contexte, il invente<br>une UI <span class="hi">vraisemblable</span>.</h2>
-    <p class="lede">Un modèle de langage produit ce qui ressemble le plus à ce qu'il a lu. À défaut d'Agorapulse, il produit du SaaS générique — propre, crédible, et faux. Quatre symptômes reviennent toujours.</p>
-    <div class="claims fill">
-      <div class="claim"><span class="n">01</span><div class="cb"><h3>Des valeurs en dur</h3><p><span class="tk red">#4F46E5</span>, <span class="tk red">padding: 12px</span>, <span class="tk red">border-radius: 8px</span>. Plausible partout, juste nulle part. <b>Le jour où la palette bouge, rien ne suit.</b></p></div></div>
-      <div class="claim"><span class="n">02</span><div class="cb"><h3>Des composants réinventés</h3><p>Une modale écrite à la main alors que le DS ship une <span class="tk">Modale</span>. Elle ressemble. Elle n'a ni les états, ni le focus, ni l'accessibilité.</p></div></div>
-      <div class="claim"><span class="n">03</span><div class="cb"><h3>Une grammaire étrangère</h3><p><span class="tk red">ap-button--primary</span> au lieu de <span class="tk green">ap-button primary</span>. Le double tiret vient d'ailleurs. Chez nous, <b>les modifieurs sont plats</b>.</p></div></div>
-      <div class="claim"><span class="n">04</span><div class="cb"><h3>Des couleurs hors de propos</h3><p>Du bleu pour un bouton principal, du violet pour décorer. Chez nous ces couleurs <b>veulent dire quelque chose</b> — et pas ça.</p></div></div>
+    <div class="kicker">Un outil interne</div>
+    <h2 class="sm">On ne parle pas que d'écrans de produit.</h2>
+    <div class="showcase">
+      <div class="art center"><img src="img/quiz.png" alt="Le DS Quiz : choix du mode de jeu et de la difficulté"></div>
+      <div class="txt">
+        <ul class="ul">
+          <li>Un jeu pour apprendre le design system : <b>cinq questions chronométrées</b>, une explication après chaque réponse, un classement</li>
+          <li>Six modes de jeu, quatre niveaux de difficulté</li>
+          <li>Les questions sortent des <b>vraies specs des composants</b> — elles ne peuvent pas se périmer toutes seules</li>
+        </ul>
+        <div class="rule-strip" style="margin-top:auto"><span class="lbl">Ce que ça dit</span><span>L'outil sert aussi à fabriquer ce qui n'existait pas, pas seulement à redessiner ce qui existe.</span></div>
+      </div>
     </div>
-    <div class="exit"><span class="lbl">La cause</span><span>Ce n'est pas un défaut du modèle. C'est un défaut de contexte. Et le contexte, ça se fournit.</span></div>
   </div>
   <div class="progress"><i></i></div><div class="folio">06</div>
 </section>
 
-<!-- === 07 — LES TROIS LEVIERS ========================================== -->
-<section class="slide" data-title="Les trois leviers" data-sec="I · Le geste">
+<!-- === 07 — COLOR LAB =================================================== -->
+<section class="slide" data-title="Color Lab" data-sec="I · Ce que j'ai construit">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · Le geste</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · 03</span></div>
   <div class="canvas">
-    <div class="kicker">Le remède</div>
-    <h2>Trois leviers, dans cet ordre.</h2>
-    <p class="lede">Ils ne se remplacent pas. Le mode plan vous protège de vous-même, le contexte projet dit où on est, le skill dit avec quoi on construit.</p>
-    <div class="steps three">
-      <div class="step">
-        <div class="n">LEVIER 01</div>
-        <div class="t">Le mode plan</div>
-        <div class="d">Claude analyse et propose <b>avant</b> d'écrire quoi que ce soit. Vous lisez le plan, vous corrigez le tir, puis vous laissez faire.</div>
-        <div class="flag">Coût : 2 minutes.<br>Économie : la moitié de la session.</div>
-      </div>
-      <div class="step">
-        <div class="n">LEVIER 02</div>
-        <div class="t">Le contexte projet</div>
-        <div class="d">Un fichier <span class="tk">CLAUDE.md</span> à la racine de votre dossier. Il dit ce qu'est le projet, pour qui, avec quelles contraintes. Lu à chaque session.</div>
-        <div class="flag">Écrit une fois.<br>Sert à toutes les sessions.</div>
-      </div>
-      <div class="step">
-        <div class="n">LEVIER 03</div>
-        <div class="t">Le skill du DS</div>
-        <div class="d"><span class="tk accent">/design-guidelines</span> va chercher les vraies specs des composants et des tokens dans le repo du design system, et impose les règles.</div>
-        <div class="flag">C'est lui qui fait<br>90 % du travail.</div>
+    <div class="kicker">Un cockpit de migration</div>
+    <h2 class="sm">Outiller une décision, pas seulement dessiner un écran.</h2>
+    <div class="showcase">
+      <div class="art"><img src="img/colorlab.png" alt="Color Lab : l'avancement de la migration des tokens, fichier par fichier"></div>
+      <div class="txt">
+        <ul class="ul">
+          <li>Résout la palette V3 et la teste <b>en direct sur les vrais composants</b></li>
+          <li>521 références au départ, 102 restantes : l'avancement est <b>calculé</b>, pas déclaré</li>
+          <li>Il dit quoi ouvrir ensuite, et repère les changements qui ne modifient rien à l'écran</li>
+          <li>Chaque décision est traçable jusqu'au fichier et à la ligne</li>
+        </ul>
+        <div class="rule-strip" style="margin-top:auto"><span class="lbl">Le glissement</span><span>Ce n'est plus du prototypage, c'est de l'outillage. Et un PM peut en commander un.</span></div>
       </div>
     </div>
-    <div class="rule-strip"><span class="lbl">L'ordre compte</span><span>Un bon prompt sans skill donne du beau générique. Un skill sans plan donne du juste, mais pas ce que vous vouliez.</span></div>
   </div>
   <div class="progress"><i></i></div><div class="folio">07</div>
 </section>
 
-<!-- === 08 — LE MODE PLAN =============================================== -->
-<section class="slide" data-title="Le mode plan" data-sec="I · Le geste">
+<!-- === 08 — LE BOARD FIGMA ============================================== -->
+<section class="slide" data-title="Un board Figma" data-sec="I · Ce que j'ai construit">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · Le geste</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · 04</span></div>
   <div class="canvas">
-    <div class="kicker">Levier 01</div>
+    <div class="kicker">Et la même chose dans Figma</div>
+    <h2 class="sm">Calendar · List View</h2>
+    <div class="showcase">
+      <div class="art contain"><img src="img/figma-board.png" alt="Le board Figma Calendar List View : un écran complet posé sur une section navy, avec son annotation"></div>
+      <div class="txt">
+        <ul class="ul">
+          <li>Monté avec Claude à partir des <b>composants publiés</b> du design system</li>
+          <li>Chaque élément est une instance, <b>pas une frame dessinée</b> qui y ressemble</li>
+          <li>Couleurs, espacements, typographie : liés aux variables du DS</li>
+          <li>Cinq sections numérotées, rangées côte à côte, annotées — un designer reprend le fichier tel quel</li>
+        </ul>
+        <div class="rule-strip" style="margin-top:auto"><span class="lbl">Le test</span><span>On clique sur un composant : sa bibliothèque d'origine doit être une <b>V2</b>.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">08</div>
+</section>
+
+<!-- === 09 — SECTION II ================================================== -->
+<section class="slide divider" data-title="II · La carte du territoire" data-sec="Partie II">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Partie II</span></div>
+  <div class="canvas">
+    <div class="num">PARTIE II</div>
+    <h2>De quoi<br>on parle</h2>
+    <p class="lede">Cinq mots reviennent en boucle dans les conversations : <b>Claude Code, mode plan, CLAUDE.md, skill, MCP</b>. Voilà ce qu'ils veulent dire, sans jargon et sans rien à configurer pour l'instant.</p>
+    <div class="meta">
+      <div><b>Le socle</b>Où tourne Claude,<br>et par quelle porte</div>
+      <div><b>Le réflexe</b>Le mode plan —<br>la seule habitude qui compte</div>
+      <div><b>Le contexte</b>Ce qu'il sait de vous<br>avant même de vous lire</div>
+      <div><b>Les branchements</b>Skills, MCP, plugins :<br>trois mots, une idée</div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">09</div>
+</section>
+
+<!-- === 10 — CLAUDE CODE, TROIS PORTES =================================== -->
+<section class="slide" data-title="Trois portes d'entrée" data-sec="II · La carte">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · Le socle</span></div>
+  <div class="canvas">
+    <div class="kicker">Le socle</div>
+    <h2 class="sm">Claude Code, trois portes d'entrée.</h2>
+    <p class="lede">Le même outil, trois façons de s'en servir. Le choix n'a <b>aucune conséquence sur la qualité</b> de ce qui sort — seulement sur votre confort.</p>
+    <div class="steps three">
+      <div class="step">
+        <div class="n">LE TERMINAL</div>
+        <div class="t">Le plus complet</div>
+        <div class="d">Toutes les commandes, et les nouveautés y arrivent en premier. En contrepartie, il faut aimer taper plutôt que cliquer.</div>
+        <div class="flag">Pour qui aime<br>déjà le terminal.</div>
+      </div>
+      <div class="step">
+        <div class="n">L'APPLICATION</div>
+        <div class="t">Le plus simple</div>
+        <div class="d">On installe, on se connecte, c'est parti. Aperçu du résultat intégré, plusieurs sessions en parallèle, une interface pour voir ses skills.</div>
+        <div class="flag">Commencez par là.<br>Vous changerez si besoin.</div>
+      </div>
+      <div class="step">
+        <div class="n">L'ÉDITEUR</div>
+        <div class="t">Le plus lisible</div>
+        <div class="d">Dans VS Code ou Cursor : on voit tous les fichiers, on navigue entre eux. Utile dès qu'un projet grossit.</div>
+        <div class="flag">Quand le projet<br>dépasse trois fichiers.</div>
+      </div>
+    </div>
+    <div class="rule-strip"><span class="lbl">Pour un PM</span><span>L'application suffit largement. Rien de ce qui suit ne dépend de la porte que vous choisissez.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">10</div>
+</section>
+
+<!-- === 11 — LE MODE PLAN ================================================ -->
+<section class="slide" data-title="Le mode plan" data-sec="II · La carte">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · <b>Le réflexe</b></span></div>
+  <div class="canvas">
+    <div class="kicker">S'il ne fallait en retenir qu'un</div>
     <h2 class="sm">Le mode plan : lire avant de lancer.</h2>
+    <p class="lede">Claude analyse, propose une stratégie, découpe le travail — et <b>n'écrit rien tant que vous n'avez pas dit oui</b>. C'est le seul réflexe de cette présentation que je vous demanderais de retenir.</p>
     <div class="panels two">
       <div class="panel">
         <header>Comment y entrer</header>
         <div class="body">
           <ul class="ul tight">
-            <li>Dans l'IDE ou l'app : le sélecteur de mode passe de <b>« Ask before edits »</b> à <b>« Plan mode »</b></li>
-            <li>Au clavier : <span class="tk">Shift + Tab</span> fait le tour des modes</li>
-            <li>Claude analyse, propose un plan, et <b>n'écrit rien</b> tant que vous n'avez pas dit oui</li>
+            <li>Le sélecteur de mode passe de <b>« Ask before edits »</b> à <b>« Plan mode »</b></li>
+            <li>Au clavier, <span class="tk">Shift + Tab</span> fait le tour des modes</li>
+            <li>Il rend un plan écrit, pas du code</li>
           </ul>
-          <p style="margin-top:6px">Vous relisez le plan comme vous reliriez une spec : est-ce qu'il a compris le problème, ou juste la phrase ?</p>
+          <p style="margin-top:6px">Vous le relisez comme vous reliriez une spec : a-t-il compris le problème, ou seulement la phrase ?</p>
         </div>
       </div>
       <div class="panel dark">
         <header>Ce qu'on cherche dans le plan</header>
         <div class="body">
           <ul class="ul tight">
-            <li>Il a nommé les <b>composants du DS</b> qu'il compte utiliser</li>
-            <li>Il n'a pas prévu d'en <b>inventer</b> un qui existe déjà</li>
-            <li>Il a repéré les <b>états</b> : vide, chargement, erreur</li>
-            <li>Il pose les <b>questions</b> que vous n'aviez pas tranchées</li>
+            <li>A-t-il nommé les <b>composants du DS</b> qu'il compte utiliser ?</li>
+            <li>Prévoit-il d'en <b>inventer un</b> qui existe déjà ?</li>
+            <li>A-t-il repéré les <b>états</b> vide, chargement, erreur ?</li>
+            <li>Pose-t-il les <b>questions</b> que vous n'aviez pas tranchées ?</li>
           </ul>
           <p style="margin-top:6px">Si le plan est vague, le résultat le sera. On corrige le plan, pas le code.</p>
         </div>
       </div>
     </div>
-    <div class="exit"><span class="lbl">Le raccourci qui coûte cher</span><span>Sauter le plan, c'est passer trois fois plus de temps à rattraper l'écran après coup.</span></div>
+    <div class="exit"><span class="lbl">L'arithmétique</span><span>Corriger un plan coûte deux minutes. Corriger un écran déjà écrit coûte la session.</span></div>
   </div>
-  <div class="progress"><i></i></div><div class="folio">08</div>
+  <div class="progress"><i></i></div><div class="folio">11</div>
 </section>
 
-<!-- === 09 — ANATOMIE D'UN PROMPT ======================================= -->
-<section class="slide" data-title="Anatomie d'un prompt" data-sec="I · Le geste">
+<!-- === 12 — CLAUDE.MD =================================================== -->
+<section class="slide" data-title="Le contexte projet" data-sec="II · La carte">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · Le geste</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · Le contexte</span></div>
   <div class="canvas">
-    <div class="kicker">La matière première</div>
-    <h2 class="sm">Un prompt utile a cinq parties.</h2>
-    <p class="lede">Le vôtre peut être long. Il ne doit pas être vague. « Fais-moi un écran de filtres » et le squelette ci-dessous ne produisent pas le même objet.</p>
-    <div class="panels two" style="grid-template-columns:1fr 1.25fr">
-      <div class="panel">
-        <header>Les cinq parties</header>
-        <div class="body">
-          <ul class="ul tight">
-            <li><b>L'intention</b> — ce qu'on fabrique, en une phrase</li>
-            <li><b>Les garde-fous</b> — ce qu'il ne doit pas faire</li>
-            <li><b>Le but</b> — à quoi on saura que c'est réussi</li>
-            <li><b>Le procédé</b> — dans quel ordre travailler</li>
-            <li><b>Les contraintes</b> — le DS, la techno, le périmètre</li>
-          </ul>
-        </div>
-      </div>
-      <div class="panel accent">
-        <header>Le squelette<span class="tag">à garder sous le coude</span></header>
-        <div class="body" style="padding:0">
-          <div class="prompt xs" style="border-left:0;flex:1"><span class="c"># intention</span>
-Construis l'écran de <span class="v">[quoi]</span> pour <span class="v">[qui]</span>.
-
-<span class="c"># garde-fous</span>
-Ne code rien avant que j'aie validé le plan.
-N'invente aucun composant : si le DS en a un, prends-le.
-
-<span class="c"># but</span>
-Un designer doit pouvoir dire « oui, c'est ça » en 10 s.
-
-<span class="c"># procédé</span>
-1. Cherche les composants du DS par intention
-2. Liste ce que tu comptes utiliser
-3. Signale ce que je n'ai pas tranché
-4. Attends mon feu vert
-
-<span class="c"># contraintes</span>
-Design system Agorapulse, prototype HTML autonome.
-États vide / chargement / erreur inclus.</div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">09</div>
-</section>
-
-<!-- === 10 — CLAUDE.MD ================================================== -->
-<section class="slide" data-title="Le contexte projet" data-sec="I · Le geste">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · Le geste</span></div>
-  <div class="canvas">
-    <div class="kicker">Levier 02</div>
-    <h2 class="sm">CLAUDE.md : ce qu'il doit savoir<br>avant de vous lire.</h2>
-    <p class="lede">Un fichier texte à la racine de votre dossier, lu au démarrage de chaque session. Il évite de réexpliquer le décor à chaque fois. <b>Court vaut mieux que complet</b> — une page suffit.</p>
+    <div class="kicker">Le contexte</div>
+    <h2 class="sm">CLAUDE.md : une page qui sert<br>à toutes vos sessions.</h2>
+    <p class="lede">Un fichier texte à la racine de votre dossier, lu au démarrage de chaque conversation. Il évite de réexpliquer le décor à chaque fois. <b>Court vaut mieux que complet</b> — une page suffit.</p>
     <div class="panels two" style="grid-template-columns:1.15fr 1fr">
       <div class="panel accent">
         <header>Le vôtre, à copier<span class="tag">~/protos/CLAUDE.md</span></header>
@@ -675,29 +663,28 @@ Pour toute UI — composant, écran, modale, CSS, Figma :
 
 <span class="k">## Ce qu'on ne fait pas</span>
 - Pas de framework, pas d'étape de build.
-- Pas de valeur en dur : que des tokens du DS.
-- Pas de dépendance externe.</div>
+- Pas de valeur en dur : que des tokens du DS.</div>
         </div>
       </div>
       <div class="panel dark">
         <header>Deux pièges</header>
         <div class="body">
           <ul class="ul tight">
-            <li><b>Ne le remplissez pas de philosophie.</b> « Nous valorisons l'excellence » ne change rien au résultat. Des règles vérifiables, ou rien.</li>
-            <li><b>Ne laissez pas de règle morte.</b> Une consigne périmée est pire que pas de consigne : elle est suivie.</li>
+            <li><b>Pas de philosophie.</b> « Nous valorisons l'excellence » ne change rien au résultat. Des règles vérifiables, ou rien.</li>
+            <li><b>Pas de règle morte.</b> Une consigne périmée est pire que pas de consigne : elle est suivie.</li>
           </ul>
-          <p style="margin-top:auto"><b>Astuce :</b> <span class="tk">/init</span> génère un premier jet à partir du dossier. À relire et à couper de moitié.</p>
+          <p class="foot"><b>Astuce :</b> la commande <span class="tk">/init</span> en génère un premier jet à partir de votre dossier. À relire, et à couper de moitié.</p>
         </div>
       </div>
     </div>
   </div>
-  <div class="progress"><i></i></div><div class="folio">10</div>
+  <div class="progress"><i></i></div><div class="folio">12</div>
 </section>
 
-<!-- === 11 — CLAUDE.MD VS SKILLS ======================================== -->
-<section class="slide" data-title="Fichier ou skill" data-sec="I · Le geste">
+<!-- === 13 — FICHIER OU SKILL ============================================ -->
+<section class="slide" data-title="Fichier ou skill" data-sec="II · La carte">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · Le geste</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · Le savoir-faire</span></div>
   <div class="canvas">
     <div class="kicker">Où ranger quoi</div>
     <h2 class="sm">« Dans ce projet… » ou « à chaque fois que… »</h2>
@@ -707,167 +694,114 @@ Pour toute UI — composant, écran, modale, CSS, Figma :
         <header>CLAUDE.md — le décor</header>
         <div class="body">
           <ul class="ul tight">
-            <li>Ce qu'est le projet et pour qui</li>
+            <li>Ce qu'est le projet, et pour qui</li>
             <li>Les conventions locales</li>
-            <li>Les commandes à lancer</li>
             <li>Ce qu'il ne faut pas toucher</li>
           </ul>
-          <p style="margin-top:auto">Un fichier par dossier. Chargé automatiquement, tout le temps.</p>
+          <p class="foot">Un fichier par dossier, chargé automatiquement, tout le temps.</p>
         </div>
       </div>
       <div class="panel">
         <header>Un skill — le savoir-faire</header>
         <div class="body">
           <ul class="ul tight">
-            <li>Une expertise réutilisable, hors projet</li>
-            <li>Chargé <b>à la demande</b>, quand la tâche correspond</li>
-            <li>Chez nous : <span class="tk accent">/design-guidelines</span> pour l'UI</li>
-            <li>Il en existe d'autres — audit UX, rédaction, PRD</li>
+            <li>Une expertise réutilisable, qui n'appartient à aucun projet</li>
+            <li>Chargée <b>à la demande</b>, quand la tâche correspond</li>
+            <li>Chez nous : <span class="tk accent">/design-guidelines</span> pour toute l'UI</li>
           </ul>
-          <p style="margin-top:auto">Déclenché par la description du skill, pas par vous. Sauf si vous le nommez.</p>
+          <p class="foot">C'est sa description qui le déclenche, pas vous — sauf si vous le nommez.</p>
         </div>
       </div>
     </div>
-    <div class="rule-strip"><span class="lbl">Le réflexe</span><span>Mettez la consigne « utilise <span class="tk">/design-guidelines</span> pour toute UI » dans votre CLAUDE.md. Les deux leviers se renforcent.</span></div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">11</div>
-</section>
-
-<!-- === 12 — LE SKILL : CE QUE C'EST ==================================== -->
-<section class="slide" data-title="Le skill design-guidelines" data-sec="I · Le geste">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · Le geste</span></div>
-  <div class="canvas">
-    <div class="kicker">Levier 03</div>
-    <h2>/design-guidelines</h2>
-    <p class="lede">Le skill ne contient <b>aucune donnée du design system</b>. Il va la lire, à chaque fois, dans le repo <span class="tk">agorapulse/design</span>. C'est ce qui garantit qu'il ne vous sert jamais une valeur périmée.</p>
-    <div class="claims fill">
-      <div class="claim"><span class="n">CE QU'IL LIT</span><div class="cb"><h3>Les specs, en direct</h3><p>Pour chaque composant : le sélecteur, les classes, les modifieurs réels, les tokens <span class="tk">--comp-*</span> avec leurs valeurs résolues, et un exemple.</p></div></div>
-      <div class="claim"><span class="n">CE QU'IL IMPOSE</span><div class="cb"><h3>Chercher avant d'écrire</h3><p>Étape bloquante : trouver le composant existant <b>par intention</b> avant la première ligne. S'il couvre le besoin, on le prend tel quel.</p></div></div>
-      <div class="claim"><span class="n">CE QU'IL SAIT</span><div class="cb"><h3>Trois surfaces</h3><p><span class="tk">html-prototype</span> pour un fichier autonome, <span class="tk">angular</span> pour le vrai produit, <span class="tk">figma</span> pour des instances sur le canvas.</p></div></div>
-      <div class="claim"><span class="n">CE QU'IL EXIGE</span><div class="cb"><h3>Un accès au repo</h3><p><span class="tk">gh</span> authentifié, ou un clone local. <b>Sans ça il vous le dira</b> plutôt que d'inventer — c'est voulu.</p></div></div>
-    </div>
-    <div class="exit"><span class="lbl">Le seul geste à retenir</span><span>Le déclencher <b>au début</b> du travail d'UI, jamais après. Après, c'est de la réparation.</span></div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">12</div>
-</section>
-
-<!-- === 13 — CHERCHER PAR INTENTION ===================================== -->
-<section class="slide" data-title="Chercher par intention" data-sec="I · Le geste">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · Le geste</span></div>
-  <div class="canvas">
-    <div class="kicker">La règle bloquante</div>
-    <h2 class="sm">On cherche par <span class="hi">intention</span>, pas par nom.</h2>
-    <p class="lede">Le nom que vous avez en tête n'est presque jamais le nom du composant. Le skill traduit l'un vers l'autre — c'est une grande partie de sa valeur.</p>
-    <table class="tbl fill">
-      <tr><th style="width:34%">Ce que vous dites</th><th style="width:30%">Ce que le DS ship</th><th>Pourquoi ce n'est pas anodin</th></tr>
-      <tr><td class="k">un toast</td><td class="k"><b>Snackbar</b></td><td>Une recherche sur « toast » ne le trouve pas. Réécrit à la main, il perd sa chorégraphie d'apparition.</td></tr>
-      <tr><td class="k">une bannière d'info</td><td class="k"><b>Infobox</b></td><td>Quatre types, une icône par type. Un rectangle coloré n'en est pas un.</td></tr>
-      <tr><td class="k">un menu kebab</td><td class="k"><b>Action Dropdown</b></td><td>Largeurs et espacements définis. Et pas de sous-menu en cascade chez nous.</td></tr>
-      <tr><td class="k">une popup</td><td class="k"><b>Modale</b></td><td>Gère le focus, l'échappement, l'empilement. Un div en position fixe, non.</td></tr>
-      <tr><td class="k">une croix, un bouton d'icône</td><td class="k"><b>Icon Button</b></td><td>Taille de cible et états au standard. On ne redimensionne jamais une icône du DS.</td></tr>
-    </table>
-    <div class="rule-strip red"><span class="lbl">Le piège n°1</span><span>Une recherche vide ne prouve pas qu'un composant n'existe pas. C'est la première cause d'UI fabriquée.</span></div>
+    <div class="rule-strip"><span class="lbl">Le réflexe</span><span>Écrivez dans votre CLAUDE.md « pour toute UI, utilise <span class="tk">/design-guidelines</span> ». Les deux leviers se renforcent.</span></div>
   </div>
   <div class="progress"><i></i></div><div class="folio">13</div>
 </section>
 
-<!-- === 14 — SECTION II ================================================= -->
-<section class="slide divider" data-title="II · L'écran en HTML" data-sec="Section II">
+<!-- === 14 — SKILL, MCP, PLUGIN ========================================== -->
+<section class="slide" data-title="Skill, MCP, plugin" data-sec="II · La carte">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Section II</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · Les branchements</span></div>
   <div class="canvas">
-    <div class="num">MODULE II · 50 MINUTES</div>
-    <h2>L'écran<br>en HTML</h2>
-    <p class="lede">Un fichier, zéro build, ouvrable en double-cliquant. C'est le format le plus court entre une idée et quelque chose qu'on peut montrer. <b>15 minutes de méthode, 35 minutes sur votre ticket.</b></p>
-    <div class="meta">
-      <div><b>On voit</b>Le premier prompt<br>Les tokens<br>Les conventions</div>
-      <div><b>On fait</b>Votre écran,<br>sur votre ticket</div>
-      <div><b>On sort avec</b>Un .html<br>collable dans Shortcut</div>
-    </div>
+    <div class="kicker">Les branchements</div>
+    <h2 class="sm">Trois mots qui font peur,<br>une idée simple.</h2>
+    <p class="lede">Donner à Claude accès à autre chose que des fichiers. Vous n'avez rien à configurer aujourd'hui — <b>il s'agit juste de savoir ce que ces mots désignent</b> quand ils circulent.</p>
+    <table class="tbl fill">
+      <tr><th style="width:16%">Le mot</th><th style="width:34%">L'image</th><th>Ce que ça donne chez nous</th></tr>
+      <tr><td class="k"><b>Un skill</b></td><td><b>Une recette.</b> Comment mener un type de tâche</td><td><span class="tk accent">/design-guidelines</span> : construire de l'UI conforme à l'ADS</td></tr>
+      <tr><td class="k"><b>Un MCP</b></td><td><b>Une prise.</b> Un accès à un service extérieur</td><td>Figma, Slack, Shortcut, l'entrepôt de données — Claude lit et écrit dedans</td></tr>
+      <tr><td class="k"><b>Un plugin</b></td><td><b>Un paquet.</b> Des skills et des prises livrés ensemble</td><td>La marketplace Agorapulse en installe plusieurs d'un coup</td></tr>
+    </table>
+    <div class="exit"><span class="lbl">Ce qu'il faut en retenir</span><span>Ce sont des branchements, pas de la magie. Et c'est ce qui permet à Claude de connaître notre design system.</span></div>
   </div>
   <div class="progress"><i></i></div><div class="folio">14</div>
 </section>
 
-<!-- === 15 — LE PREMIER PROMPT ========================================== -->
-<section class="slide" data-title="Le premier prompt" data-sec="II · HTML">
+<!-- === 15 — SECTION III ================================================= -->
+<section class="slide divider" data-title="III · Le geste juste" data-sec="Partie III">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · L'écran en HTML</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Partie III</span></div>
   <div class="canvas">
-    <div class="kicker">On y va</div>
-    <h2 class="sm">Le premier prompt.</h2>
-    <p class="lede">Deux commandes et une phrase. <span class="tk accent">/design-setup</span> câble le design system dans votre dossier — <b>une seule fois par projet</b>. Ensuite, <span class="tk accent">/design-build</span> à chaque écran.</p>
-    <div class="panels two" style="grid-template-columns:1fr 1fr">
-      <div class="panel dark">
-        <header>Une fois par dossier</header>
-        <div class="body" style="padding:0">
-          <div class="prompt sm" style="border-left:0"><span class="k">/design-setup</span></div>
-          <div style="padding:22px 24px 24px">
-            <p>Il détecte le type de projet et câble les feuilles de style du DS. Il vous montre le plan avant de toucher au dossier.</p>
-          </div>
-        </div>
-      </div>
-      <div class="panel accent">
-        <header>À chaque écran</header>
-        <div class="body" style="padding:0">
-          <div class="prompt sm" style="border-left:0;flex:1"><span class="k">/design-build</span> un panneau de filtres pour
-le calendrier : recherche, filtre par
-profil, par statut, par label, et un
-bouton pour tout remettre à zéro.
-
-<span class="c">Reste en mode plan tant que je n'ai
-pas validé. Prévois l'état « aucun
-filtre » et l'état « 0 résultat ».</span></div>
-        </div>
-      </div>
+    <div class="num">PARTIE III</div>
+    <h2>Le geste<br>juste</h2>
+    <p class="lede">Tout ce qui précède vaut pour n'importe quel projet. Ce qui suit est propre à Agorapulse — et c'est <b>la seule chose qui sépare un écran juste d'un écran seulement plausible</b>.</p>
+    <div class="meta">
+      <div><b>L'outil</b>Le skill du design<br>system, et ce qu'il fait</div>
+      <div><b>Le vocabulaire</b>Chercher par intention,<br>et le sens des couleurs</div>
+      <div><b>L'arbitrage</b>Quand utiliser quoi,<br>et quand passer la main</div>
     </div>
-    <div class="rule-strip"><span class="lbl">Ce qui se passe ensuite</span><span>Il cherche les composants, vous liste ce qu'il compte utiliser, et attend. C'est là que vous lisez.</span></div>
   </div>
   <div class="progress"><i></i></div><div class="folio">15</div>
 </section>
 
-<!-- === 16 — LES TROIS TIERS DE TOKENS ================================== -->
-<section class="slide" data-title="Les tokens" data-sec="II · HTML">
+<!-- === 16 — /DESIGN-GUIDELINES ========================================== -->
+<section class="slide" data-title="Le skill du design system" data-sec="III · Le geste juste">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · L'écran en HTML</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · L'outil</span></div>
   <div class="canvas">
-    <div class="kicker">Le vocabulaire</div>
-    <h2 class="sm">Trois étages. On prend le plus haut qui convient.</h2>
-    <p class="lede">Vous n'aurez pas à les écrire vous-même — mais vous devez savoir les reconnaître, parce que c'est à ça qu'on voit qu'un écran est juste ou seulement joli.</p>
-    <div class="tiers">
-      <div class="tier on">
-        <span class="rank">1</span>
-        <span class="name">--comp-*</span>
-        <span class="what">Propre à un composant</span>
-        <span class="ex">--comp-button-height<br>--comp-badge-blue-background-color</span>
-      </div>
-      <div class="tier">
-        <span class="rank">2</span>
-        <span class="name">--sys-*</span>
-        <span class="what">Une intention, un rôle</span>
-        <span class="ex">--sys-color-border-color-default<br>--sys-text-style-*</span>
-      </div>
-      <div class="tier">
-        <span class="rank">3</span>
-        <span class="name">--ref-*</span>
-        <span class="what">La primitive brute</span>
-        <span class="ex">--ref-spacing-*, --ref-color-*<br>en dernier recours seulement</span>
-      </div>
+    <div class="kicker">L'outil</div>
+    <h2>/design-guidelines</h2>
+    <p class="lede">Un skill qui ne contient <b>aucune donnée du design system</b>. Il va la lire, à chaque fois, dans le dépôt du DS. C'est ce qui garantit qu'il ne vous sert jamais une valeur périmée.</p>
+    <div class="claims fill labels">
+      <div class="claim"><span class="n">CE QU'IL LIT</span><div class="cb"><h3>Les specs, en direct</h3><p>Pour chaque composant : ses classes, ses variantes réelles, ses valeurs, et un exemple d'usage.</p></div></div>
+      <div class="claim"><span class="n">CE QU'IL IMPOSE</span><div class="cb"><h3>Chercher avant d'écrire</h3><p>Étape bloquante : trouver le composant existant <b>par intention</b> avant la première ligne.</p></div></div>
+      <div class="claim"><span class="n">CE QU'IL SAIT</span><div class="cb"><h3>Trois surfaces</h3><p>Un prototype HTML autonome, le vrai code du produit, ou des instances dans Figma.</p></div></div>
+      <div class="claim"><span class="n">CE QU'IL REFUSE</span><div class="cb"><h3>De deviner</h3><p>Sans accès aux specs, <b>il vous le dit</b> au lieu d'inventer une valeur. C'est voulu.</p></div></div>
     </div>
-    <div class="exit"><span class="lbl">La seule chose à vérifier</span><span>S'il reste un <span class="tk">#</span> ou un <span class="tk">px</span> écrit à la main dans le résultat, c'est qu'un token a été sauté.</span></div>
+    <div class="exit"><span class="lbl">Le seul geste à retenir</span><span>Le déclencher <b>au début</b> du travail d'UI, jamais après. Après, c'est de la réparation.</span></div>
   </div>
   <div class="progress"><i></i></div><div class="folio">16</div>
 </section>
 
-<!-- === 17 — LES COULEURS SÉMANTIQUES =================================== -->
-<section class="slide" data-title="Les couleurs" data-sec="II · HTML">
+<!-- === 17 — CHERCHER PAR INTENTION ====================================== -->
+<section class="slide" data-title="Chercher par intention" data-sec="III · Le geste juste">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · L'écran en HTML</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · Le vocabulaire</span></div>
+  <div class="canvas">
+    <div class="kicker">Le vocabulaire</div>
+    <h2 class="sm">On cherche par <span class="hi">intention</span>, pas par nom.</h2>
+    <p class="lede">Le nom que vous avez en tête n'est presque jamais le nom du composant. Le skill traduit l'un vers l'autre — et c'est une grande partie de sa valeur.</p>
+    <table class="tbl fill">
+      <tr><th style="width:32%">Ce que vous dites</th><th style="width:26%">Ce que le DS livre</th><th>Pourquoi ce n'est pas anodin</th></tr>
+      <tr><td class="k">un toast</td><td class="k"><b>Snackbar</b></td><td>Chercher « toast » ne le trouve pas. Refait à la main, il perd sa chorégraphie d'apparition.</td></tr>
+      <tr><td class="k">une bannière d'info</td><td class="k"><b>Infobox</b></td><td>Quatre types, une icône par type. Un rectangle coloré n'en est pas un.</td></tr>
+      <tr><td class="k">un menu kebab</td><td class="k"><b>Action Dropdown</b></td><td>Largeurs et espacements définis. Et pas de sous-menu en cascade chez nous.</td></tr>
+      <tr><td class="k">une popup</td><td class="k"><b>Modale</b></td><td>Gère le focus, l'échappement, l'empilement. Un bloc en position fixe, non.</td></tr>
+      <tr><td class="k">une croix, un bouton d'icône</td><td class="k"><b>Icon Button</b></td><td>Taille de cible et états au standard. Et on ne redimensionne jamais une icône du DS.</td></tr>
+    </table>
+    <div class="rule-strip red"><span class="lbl">Le piège n° 1</span><span>Une recherche vide ne prouve pas qu'un composant n'existe pas. C'est la première cause d'UI fabriquée.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">17</div>
+</section>
+
+<!-- === 18 — LES COULEURS ================================================ -->
+<section class="slide" data-title="Le sens des couleurs" data-sec="III · Le geste juste">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · Le vocabulaire</span></div>
   <div class="canvas">
     <div class="kicker">Le vocabulaire</div>
     <h2 class="sm">Une couleur, c'est un sens. Pas un goût.</h2>
-    <p class="lede">C'est le point où les prototypes dérivent le plus vite, et c'est celui qui se voit le plus. <b>On choisit une famille pour ce qu'elle veut dire</b>, jamais pour sa teinte.</p>
+    <p class="lede">C'est là que les prototypes dérivent le plus vite, et c'est ce qui se voit le plus. <b>On choisit une famille pour ce qu'elle veut dire</b>, jamais pour sa teinte.</p>
     <table class="tbl fill">
       <tr><th style="width:24%">Famille</th><th style="width:36%">Ce que ça veut dire</th><th>Le contresens à ne pas faire</th></tr>
       <tr><td class="k"><span class="dot" style="background:#FF6726"></span>main · orange</td><td><b>Action principale</b>, accent de marque</td><td>Deux actions principales sur le même écran</td></tr>
@@ -879,435 +813,85 @@ filtre » et l'état « 0 résultat ».</span></div>
       <tr><td class="k"><span class="dot" style="background:linear-gradient(90deg,#11ABA6,#6554C0)"></span>mermaid · dégradé</td><td><b>Surfaces d'IA, exclusivement</b></td><td>S'en servir comme décor. Jamais.</td></tr>
     </table>
   </div>
-  <div class="progress"><i></i></div><div class="folio">17</div>
-</section>
-
-<!-- === 18 — AVANT / APRÈS ============================================== -->
-<section class="slide" data-title="Avant / après" data-sec="II · HTML">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · L'écran en HTML</span></div>
-  <div class="canvas">
-    <div class="kicker">Reconnaître la dérive</div>
-    <h2 class="sm">Le même bouton, deux fois.</h2>
-    <p class="lede">Vous n'écrirez pas ce code. Mais si vous savez lire ces dix lignes, vous saurez dire en trois secondes si ce que Claude vous a rendu tient debout.</p>
-    <div class="panels two">
-      <div class="panel bad">
-        <header>Dérivé<span class="tag">plausible, et faux</span></header>
-        <div class="body" style="padding:0">
-          <div class="prompt xs" style="border-left:0;flex:1;background:#1A1016"><span class="c">&lt;!-- le double tiret n'existe pas ici --&gt;</span>
-&lt;button <span class="v">class="ap-button--primary"</span>
-  <span class="v">style="background:#FF6726;
-         padding:12px 20px;
-         border-radius:6px"</span>&gt;
-  Publier
-&lt;/button&gt;
-
-<span class="c">&lt;!-- et la modale, écrite à la main --&gt;</span>
-&lt;div <span class="v">class="modal-overlay"</span>&gt;
-  &lt;div <span class="v">class="modal-box"</span>&gt;…&lt;/div&gt;
-&lt;/div&gt;</div>
-        </div>
-      </div>
-      <div class="panel good">
-        <header>Juste<span class="tag">le composant, tel quel</span></header>
-        <div class="body" style="padding:0">
-          <div class="prompt xs" style="border-left:0;flex:1;background:#0E1A12"><span class="c">&lt;!-- modifieurs plats, aucune valeur en dur --&gt;</span>
-&lt;button <span class="v">class="ap-button primary orange"</span>&gt;
-  Publier
-&lt;/button&gt;
-
-
-
-
-<span class="c">&lt;!-- le composant que le DS ship déjà --&gt;</span>
-&lt;div <span class="v">class="ap-dialog"</span>&gt;…&lt;/div&gt;</div>
-        </div>
-      </div>
-    </div>
-    <div class="rule-strip"><span class="lbl">Trois signaux</span><span>Un <span class="tk red">--</span> dans un nom de classe · un <span class="tk red">style="…"</span> avec des couleurs ou des pixels · un nom de classe qui ne commence pas par <span class="tk">ap-</span>.</span></div>
-  </div>
   <div class="progress"><i></i></div><div class="folio">18</div>
 </section>
 
-<!-- === 19 — LA RELECTURE =============================================== -->
-<section class="slide" data-title="Relire son écran" data-sec="II · HTML">
+<!-- === 19 — QUAND UTILISER QUOI ========================================= -->
+<section class="slide" data-title="Quand utiliser quoi" data-sec="III · Le geste juste">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · L'écran en HTML</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · <b>L'arbitrage</b></span></div>
   <div class="canvas">
-    <div class="kicker">Avant de montrer à qui que ce soit</div>
-    <h2 class="sm">Six questions, dans cet ordre.</h2>
-    <div class="chk">
-      <div class="it"><div class="box"></div><div><div class="t">Est-ce que ça répond au ticket ?</div><div class="d">Pas « est-ce joli ». Est-ce que l'utilisateur peut faire ce que le ticket décrit.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Y a-t-il une seule action principale ?</div><div class="d">Un seul bouton orange plein par écran. Le reste en secondaire, ghost ou lien.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Les trois états sont-ils là ?</div><div class="d">Vide, chargement, erreur. C'est ce qu'un dev vous demandera en premier.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Reste-t-il une valeur en dur ?</div><div class="d">Chercher <span class="tk">#</span> et <span class="tk">px</span> dans le fichier. S'il y en a, demander la correction.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Un composant a-t-il été refait à la main ?</div><div class="d">Demander : « qu'est-ce que tu as construit toi-même plutôt que d'utiliser le DS ? »</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Qu'est-ce que j'ai décidé sans le savoir ?</div><div class="d">Claude tranche pour vous quand vous ne tranchez pas. Demander la liste.</div></div></div>
-    </div>
-    <div class="exit"><span class="lbl">La question qui rapporte le plus</span><span>« Qu'est-ce que tu as dû inventer parce que je ne l'avais pas dit ? » — c'est là que sortent les vrais trous de spec.</span></div>
+    <div class="kicker">L'arbitrage</div>
+    <h2 class="sm">Quand utiliser quoi.</h2>
+    <p class="lede">Aucun de ces outils n'est à jeter. Ils ne répondent simplement pas à la même question — et un seul sait ce qu'est un bouton Agorapulse.</p>
+    <table class="tbl fill">
+      <tr><th style="width:30%">L'outil</th><th style="width:36%">Ce pour quoi il est bon</th><th>À éviter pour</th></tr>
+      <tr><td class="k"><b>Claude Design, claude.ai</b></td><td>Explorer une idée hors marque, un concept, une direction visuelle</td><td>Tout écran destiné au produit Agorapulse</td></tr>
+      <tr><td class="k"><b>Lovable, v0, Figma Make</b></td><td>Une démo jetable, un site vitrine, un test à cinq minutes</td><td>Tout ce qui doit ressembler à Agorapulse</td></tr>
+      <tr><td class="k"><b>Claude Code + le skill</b></td><td>Un écran Agorapulse, un prototype cliquable, un audit d'existant</td><td>Rien. C'est le chemin par défaut</td></tr>
+      <tr><td class="k"><b>Claude Code + Figma</b></td><td>Passer le relais à un designer, poser un écran à côté d'autres</td><td>Illustrer une spec — le HTML suffit et va plus vite</td></tr>
+    </table>
+    <div class="rule-strip red"><span class="lbl">La règle courte</span><span>Dès que ça doit ressembler à Agorapulse, c'est Claude Code plus le skill. Le reste est hors sujet.</span></div>
   </div>
   <div class="progress"><i></i></div><div class="folio">19</div>
 </section>
 
-<!-- === 20 — AUDIT ET FIX =============================================== -->
-<section class="slide" data-title="Auditer et corriger" data-sec="II · HTML">
+<!-- === 20 — FIGMA, EN COURT ============================================= -->
+<section class="slide" data-title="Le relais Figma" data-sec="III · Le geste juste">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · L'écran en HTML</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · Le relais</span></div>
   <div class="canvas">
-    <div class="kicker">Les deux commandes de rattrapage</div>
-    <h2 class="sm">Auditer, puis corriger. Dans cet ordre.</h2>
-    <p class="lede">Elles marchent aussi sur un écran que vous n'avez pas fait — un vieux prototype, un bout de produit, une page trouvée. C'est le moyen le plus rapide de savoir si quelque chose respecte le DS.</p>
-    <div class="panels two">
+    <div class="kicker">Le relais</div>
+    <h2 class="sm">Le passage en Figma, en trois garde-fous.</h2>
+    <p class="lede">Même skill, autre surface : le livrable n'est plus du code mais des instances de composants publiés. C'est plus impressionnant, et nettement plus piégeux — une erreur peut abîmer le travail de quelqu'un d'autre.</p>
+    <div class="panels three">
       <div class="panel">
-        <header>/design-audit</header>
-        <div class="body" style="padding:0">
-          <div class="prompt sm" style="border-left:0"><span class="k">/design-audit</span> <span class="v">mon-ecran.html</span></div>
-          <div style="padding:22px 24px 24px;display:flex;flex-direction:column;gap:14px;flex:1">
-            <p>Rend un rapport en trois piles : <b>Critique</b>, <b>Avertissements</b>, <b>Conforme</b>. Il ne touche à rien.</p>
-            <ul class="ul tight">
-              <li>Valeurs en dur</li>
-              <li>Composants refaits à la main</li>
-              <li>Modifieurs inventés</li>
-            </ul>
-          </div>
+        <header>Votre fichier, le vôtre</header>
+        <div class="body">
+          <ul class="ul tight no">
+            <li>Jamais un fichier du design system</li>
+            <li>Jamais le fichier projet d'un designer</li>
+            <li>Jamais un fichier partagé, même « juste pour essayer »</li>
+          </ul>
+          <p class="foot">Un fichier neuf à votre nom. L'API ne sait pas déplacer un élément d'un fichier à l'autre pour réparer.</p>
         </div>
       </div>
       <div class="panel">
-        <header>/design-fix</header>
-        <div class="body" style="padding:0">
-          <div class="prompt sm" style="border-left:0"><span class="k">/design-fix</span> <span class="v">mon-ecran.html</span></div>
-          <div style="padding:22px 24px 24px;display:flex;flex-direction:column;gap:14px;flex:1">
-            <p>Applique les corrections de l'audit, <b>avec votre accord</b>, une par une.</p>
-            <p style="margin-top:auto"><b>Lisez l'audit avant.</b> Certaines « corrections » révèlent une vraie question de produit que vous seul pouvez trancher.</p>
-          </div>
+        <header>On instancie, on ne dessine pas</header>
+        <div class="body">
+          <ul class="ul tight">
+            <li>Une frame qui ressemble à un bouton <b>n'est pas</b> un bouton</li>
+            <li>On ne redimensionne jamais une instance du DS</li>
+            <li>On ne touche jamais à un composant maître</li>
+          </ul>
+          <p class="foot">Si un composant manque vraiment, il faut le dire — pas le fabriquer en silence.</p>
+        </div>
+      </div>
+      <div class="panel bad">
+        <header>Attention au faux DS</header>
+        <div class="body">
+          <ul class="ul tight no">
+            <li>Une bibliothèque miroir remonte <b>avant</b> les vraies dans la recherche</li>
+            <li>Elle a sa propre police et ses propres tokens — tout a l'air cohérent</li>
+          </ul>
+          <p>Les bonnes : <b>V2 Atoms</b>, <b>V2 Molecules</b>, <b>V2 Style Guide</b>, et la police Averta Std.</p>
+          <p class="foot">Un écran monté sur le miroir a l'air juste et ne l'est pas.</p>
         </div>
       </div>
     </div>
-    <div class="rule-strip"><span class="lbl">Bon à savoir</span><span><span class="tk">/design-lookup</span> répond à « ça existe, ce composant ? » en dix secondes, sans rien construire.</span></div>
+    <div class="exit"><span class="lbl">En cas de doute</span><span>Venez me voir avant, pas après. C'est cinq minutes contre une demi-journée.</span></div>
   </div>
   <div class="progress"><i></i></div><div class="folio">20</div>
 </section>
 
-<!-- === 21 — LAB 1 ====================================================== -->
-<section class="slide" data-title="LAB 1 — votre écran" data-sec="II · HTML">
+<!-- === 21 — OÙ S'ARRÊTE LE PM =========================================== -->
+<section class="slide" data-title="Où s'arrête le PM" data-sec="La suite">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · <b>Lab</b></span></div>
-  <div class="canvas">
-    <div class="kicker">On arrête de regarder</div>
-    <h2 class="sm">Lab 1 — votre ticket, votre écran.</h2>
-    <div class="lab">
-      <div class="left">
-        <div class="lbl">La consigne</div>
-        <h3>Un écran.<br>Le vôtre.</h3>
-        <p>Ouvrez votre ticket Shortcut. Prenez <b>un seul écran</b>, ou un seul bout d'écran. Pas le parcours entier.</p>
-        <ul class="ul tight" style="margin-top:22px">
-          <li>Mode plan d'abord, toujours</li>
-          <li><span class="tk">/design-build</span> avec les cinq parties du prompt</li>
-          <li>Lisez le plan, corrigez-le, <b>puis</b> laissez faire</li>
-          <li>Passez la relecture en six points</li>
-        </ul>
-        <div class="clock">35 minutes<span>Je passe dans les rangs</span></div>
-      </div>
-      <div class="right">
-        <div class="lbl">Ce qui compte</div>
-        <h3>Pas le rendu.<br>Les trous.</h3>
-        <p>Le but n'est pas de sortir un bel écran. C'est de découvrir <b>ce que votre ticket ne disait pas</b>.</p>
-        <ul class="ul tight" style="margin-top:22px">
-          <li>Notez chaque question que Claude vous pose</li>
-          <li>Notez chaque décision qu'il a prise à votre place</li>
-          <li>Ces notes valent plus que l'écran</li>
-        </ul>
-        <div class="clock">À la fin<span>Chacun montre son écran en 60 s</span></div>
-      </div>
-    </div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">21</div>
-</section>
-
-<!-- === 22 — DÉPANNAGE HTML ============================================= -->
-<section class="slide" data-title="Si ça coince" data-sec="II · HTML">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · L'écran en HTML</span></div>
-  <div class="canvas">
-    <div class="kicker">Pendant le lab</div>
-    <h2 class="sm">Les quatre blocages fréquents.</h2>
-    <table class="tbl fill">
-      <tr><th style="width:32%">Le symptôme</th><th style="width:30%">La cause</th><th>Le geste</th></tr>
-      <tr><td><b>Il code sans passer par le DS</b></td><td>Le skill ne s'est pas déclenché</td><td>Le nommer explicitement : <span class="tk accent">/design-guidelines</span>, puis reformuler la demande.</td></tr>
-      <tr><td><b>« Je ne peux pas lire les specs »</b></td><td><span class="tk">gh</span> pas authentifié, ou pas d'accès au repo</td><td><span class="tk">gh auth status</span>, puis <span class="tk">gh auth login</span>. C'est un bon message : il refuse de deviner.</td></tr>
-      <tr><td><b>La page s'affiche sans style</b></td><td>Les feuilles du DS ne sont pas câblées</td><td><span class="tk accent">/design-setup</span> dans le dossier. Vérifier que le réseau passe.</td></tr>
-      <tr><td><b>Il tourne en rond sur une correction</b></td><td>Le contexte s'est alourdi</td><td><span class="tk">/clear</span>, puis repartir du fichier existant avec une demande précise.</td></tr>
-    </table>
-    <div class="rule-strip"><span class="lbl">Le réflexe utile</span><span>Quand quelque chose vous surprend, demandez-lui <b>pourquoi il l'a fait</b>. La réponse dit souvent ce qui manquait dans votre demande.</span></div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">22</div>
-</section>
-
-<!-- === 23 — LE FICHIER QUI VOYAGE ====================================== -->
-<section class="slide" data-title="Faire voyager l'écran" data-sec="II · HTML">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · L'écran en HTML</span></div>
-  <div class="canvas">
-    <div class="kicker">Sortir du dossier</div>
-    <h2 class="sm">Un écran qui ne s'ouvre pas ailleurs ne sert à rien.</h2>
-    <p class="lede">Par défaut, le prototype va chercher les styles du design system sur le réseau. Pratique chez vous, fragile ailleurs. <b>Dès que le fichier doit voyager</b> — un ticket, un Slack, une pièce jointe — demandez-le autonome.</p>
-    <div class="panels two">
-      <div class="panel">
-        <header>Pour travailler</header>
-        <div class="body">
-          <p>Le fichier appelle les styles du DS <b>en ligne</b>. Léger, toujours à jour, se recharge tout seul quand le DS bouge.</p>
-          <p style="margin-top:auto"><b>La limite :</b> sans réseau, ou dans un aperçu bridé, la page s'affiche nue.</p>
-        </div>
-      </div>
-      <div class="panel accent">
-        <header>Pour partager</header>
-        <div class="body" style="padding:0">
-          <div class="prompt sm" style="border-left:0">Rends ce fichier <span class="k">autonome</span> :
-tout le CSS du DS en ligne dans le
-fichier, aucun lien externe, aucun
-chemin absolu.</div>
-          <div style="padding:20px 24px 24px">
-            <p>Le fichier grossit — c'est normal, et ça n'a aucune importance. <b>Il s'ouvre partout, chez tout le monde.</b></p>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="exit"><span class="lbl">Le test</span><span>Envoyez-vous le fichier par Slack et ouvrez-le depuis le téléchargement. S'il est nu, il n'était pas autonome.</span></div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">23</div>
-</section>
-
-<!-- === 24 — SECTION III ================================================ -->
-<section class="slide divider" data-title="III · Le passage en Figma" data-sec="Section III">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Section III</span></div>
-  <div class="canvas">
-    <div class="num">MODULE III · 35 MINUTES</div>
-    <h2>Le passage<br>en Figma</h2>
-    <p class="lede">Même skill, autre surface. Ici le livrable n'est pas du code : ce sont des <b>instances des composants publiés</b>, posées sur un canvas. C'est plus impressionnant, et nettement plus piégeux.</p>
-    <div class="meta">
-      <div><b>On voit</b>Quand ça vaut le coup<br>Les garde-fous<br>Les quatre règles</div>
-      <div><b>On fait</b>Pousser son écran<br>dans son propre fichier</div>
-      <div><b>On ne touche pas</b>Aux fichiers du DS<br>Aux fichiers des designers</div>
-    </div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">24</div>
-</section>
-
-<!-- === 25 — QUAND PASSER EN FIGMA ====================================== -->
-<section class="slide" data-title="Quand y aller" data-sec="III · Figma">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · Le passage en Figma</span></div>
-  <div class="canvas">
-    <div class="kicker">Le discernement</div>
-    <h2 class="sm">Le HTML suffit plus souvent qu'on ne croit.</h2>
-    <p class="lede">Figma n'est pas une étape supérieure. C'est un autre outil, avec un autre public. <b>Choisissez selon qui va regarder</b>, pas selon ce qui fait sérieux.</p>
-    <div class="panels two">
-      <div class="panel good">
-        <header>Restez en HTML si…</header>
-        <div class="body">
-          <ul class="ul tight yes">
-            <li>Vous illustrez une spec dans un ticket</li>
-            <li>Vous voulez qu'on <b>clique</b> pour comprendre</li>
-            <li>Vous testez un enchaînement, pas une mise en page</li>
-            <li>Le lecteur est un dev, un PM, un dirigeant</li>
-          </ul>
-          <p style="margin-top:auto">C'est le cas de <b>la grande majorité</b> de ce qu'un PM produit.</p>
-        </div>
-      </div>
-      <div class="panel accent">
-        <header>Passez en Figma si…</header>
-        <div class="body">
-          <ul class="ul tight">
-            <li>Un designer va <b>reprendre et continuer</b> le travail</li>
-            <li>Il faut poser l'écran <b>à côté</b> d'écrans existants</li>
-            <li>Le sujet est une question de <b>mise en page</b>, pas de flux</li>
-            <li>Ça alimente un fichier projet déjà en cours</li>
-          </ul>
-          <p style="margin-top:auto">Dans ce cas, <b>prévenez le designer</b> avant, pas après.</p>
-        </div>
-      </div>
-    </div>
-    <div class="rule-strip red"><span class="lbl">Le contresens</span><span>Pousser en Figma « pour faire propre » double le travail et crée un deuxième endroit à maintenir.</span></div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">25</div>
-</section>
-
-<!-- === 26 — LES GARDE-FOUS ============================================= -->
-<section class="slide" data-title="Les garde-fous Figma" data-sec="III · Figma">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · <b>à lire avant de toucher à Figma</b></span></div>
-  <div class="canvas">
-    <div class="kicker">Non négociable</div>
-    <h2 class="sm">Votre fichier. Le vôtre, et rien d'autre.</h2>
-    <p class="lede">Contrairement au HTML, une erreur dans Figma peut abîmer le travail de quelqu'un d'autre — et l'API ne sait pas déplacer un nœud d'un fichier à l'autre pour réparer.</p>
-    <div class="claims fill">
-      <div class="claim"><span class="n">01</span><div class="cb"><h3>Un fichier bac à sable, à vous</h3><p>Créez un fichier neuf, à votre nom. <b>Jamais</b> un fichier du design system. <b>Jamais</b> le fichier projet d'un designer.</p></div></div>
-      <div class="claim"><span class="n">02</span><div class="cb"><h3>On instancie, on ne dessine pas</h3><p>Chaque élément doit être une <b>instance du composant publié</b>. Une frame dessinée qui ressemble à un bouton n'est pas un bouton.</p></div></div>
-      <div class="claim"><span class="n">03</span><div class="cb"><h3>On ne modifie jamais un composant du DS</h3><p>Ni le master, ni la taille d'une instance. Une icône du DS garde sa taille native, <b>toujours</b>.</p></div></div>
-      <div class="claim"><span class="n">04</span><div class="cb"><h3>On annonce avant de ranger</h3><p>Vider ou déplacer en masse, ça ressemble à une suppression. <b>Dites où ça part</b> avant, et où c'est arrivé après.</p></div></div>
-    </div>
-    <div class="exit"><span class="lbl">Si un composant manque</span><span>Faites-le dire explicitement, et signalez-le. Un élément fabriqué à la main ne doit jamais passer pour du DS.</span></div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">26</div>
-</section>
-
-<!-- === 27 — LES BONNES BIBLIOTHÈQUES =================================== -->
-<section class="slide" data-title="Les bonnes bibliothèques" data-sec="III · Figma">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · Le passage en Figma</span></div>
-  <div class="canvas">
-    <div class="kicker">Le piège le plus coûteux</div>
-    <h2 class="sm">Il existe un faux design system.<br>Il sort <span class="hi">premier</span>.</h2>
-    <p class="lede">La recherche de composants dans Figma classe mal. Une bibliothèque miroir non canonique remonte avant les vraies — elle est crédible, et elle est fausse.</p>
-    <div class="panels two">
-      <div class="panel good">
-        <header>Les vraies</header>
-        <div class="body">
-          <ul class="ul tight yes">
-            <li><b>V2 Atoms</b> — les composants de base</li>
-            <li><b>V2 Molecules</b> — les composants composés</li>
-            <li><b>V2 Style Guide · Tokens</b> — variables et styles de texte</li>
-            <li>Police <b>Averta Std</b></li>
-          </ul>
-          <p style="margin-top:auto">Le skill sait les cibler. Il faut juste ne pas le contredire.</p>
-        </div>
-      </div>
-      <div class="panel bad">
-        <header>Le miroir à fuir</header>
-        <div class="body">
-          <ul class="ul tight no">
-            <li><b>Archie UI Kit</b> — non canonique</li>
-            <li>Autre police (Hanken Grotesk)</li>
-            <li>Ses propres tokens sémantiques</li>
-          </ul>
-          <p style="margin-top:auto">Un écran monté dessus <b>a l'air juste</b> et ne l'est pas. C'est le pire des cas : personne ne le voit avant le dev.</p>
-        </div>
-      </div>
-    </div>
-    <div class="rule-strip"><span class="lbl">Le contrôle</span><span>Cliquez sur un composant posé : sa bibliothèque d'origine doit être une <b>V2</b>. Sinon, on recommence.</span></div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">27</div>
-</section>
-
-<!-- === 28 — LES QUATRE RÈGLES DE SURVIE ================================ -->
-<section class="slide" data-title="Quatre règles de survie" data-sec="III · Figma">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · Le passage en Figma</span></div>
-  <div class="canvas">
-    <div class="kicker">La méthode</div>
-    <h2 class="sm">Quatre règles, et ça se passe bien.</h2>
-    <div class="steps">
-      <div class="step">
-        <div class="n">RÈGLE 01</div>
-        <div class="t">Le fichier d'abord</div>
-        <div class="d">Créez le fichier vide, liez-y les bibliothèques V2, <b>puis</b> donnez le lien à Claude. Jamais l'inverse.</div>
-        <div class="flag">Sinon il crée<br>là où il ne faut pas.</div>
-      </div>
-      <div class="step">
-        <div class="n">RÈGLE 02</div>
-        <div class="t">Une commande dédiée</div>
-        <div class="d"><span class="tk accent">/design-figma</span> avec la description et le lien du fichier. C'est ce qui bascule le skill en mode Figma.</div>
-        <div class="flag">Il chargera ses<br>propres prérequis seul.</div>
-      </div>
-      <div class="step">
-        <div class="n">RÈGLE 03</div>
-        <div class="t">Par intention, encore</div>
-        <div class="d">Même règle qu'en HTML, en plus strict : la recherche Figma classe mal, donc <b>une recherche vide ne prouve rien</b>.</div>
-        <div class="flag">Faire chercher des<br>synonymes avant d'admettre.</div>
-      </div>
-      <div class="step">
-        <div class="n">RÈGLE 04</div>
-        <div class="t">Tout est lié</div>
-        <div class="d">Couleurs, espacements, typographie : liés aux variables du DS. <b>Aucun hex, aucun pixel</b> posé à la main.</div>
-        <div class="flag">C'est ce qui fait suivre<br>l'écran quand le DS bouge.</div>
-      </div>
-    </div>
-    <div class="exit"><span class="lbl">Le rythme</span><span>Section par section. Vous regardez le canvas se remplir en direct — arrêtez-le dès que ça part de travers.</span></div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">28</div>
-</section>
-
-<!-- === 29 — RANGER LE FICHIER ========================================== -->
-<section class="slide" data-title="Ranger le fichier" data-sec="III · Figma">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · Le passage en Figma</span></div>
-  <div class="canvas">
-    <div class="kicker">Les conventions maison</div>
-    <h2 class="sm">Un fichier se lit, il ne se raconte pas.</h2>
-    <p class="lede">Si un designer doit reprendre votre fichier, ces quatre habitudes lui font gagner une demi-heure. Elles vous coûtent une phrase de plus dans le prompt.</p>
-    <div class="claims fill">
-      <div class="claim"><span class="n">01</span><div class="cb"><h3>Des sections côte à côte</h3><p>Les explorations sur <b>une même ligne</b>, pas empilées. On les compare d'un balayage horizontal, sans scroller sur des milliers de pixels.</p></div></div>
-      <div class="claim"><span class="n">02</span><div class="cb"><h3>Un fond sombre sous les maquettes</h3><p>Navy désaturé sur les sections : c'est ce qui fait ressortir des écrans blancs. <b>Un fond blanc sur blanc ne montre rien.</b></p></div></div>
-      <div class="claim"><span class="n">03</span><div class="cb"><h3>Pas de cartes d'explication</h3><p>Le board montre le design. Le raisonnement va <b>dans la conversation</b> ou dans la description du composant, pas sur le canvas.</p></div></div>
-      <div class="claim"><span class="n">04</span><div class="cb"><h3>Des composants, pas des copies</h3><p>Dès le deuxième exemplaire d'un élément, on en fait un composant. Sinon chaque arbitrage est à réappliquer partout, à la main.</p></div></div>
-    </div>
-    <div class="rule-strip"><span class="lbl">Et la couverture</span><span>« Ajoute une Cover » veut dire <b>instancier le composant Cover et le remplir</b>. Jamais dessiner une couverture.</span></div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">29</div>
-</section>
-
-<!-- === 30 — LAB 2 ====================================================== -->
-<section class="slide" data-title="LAB 2 — dans Figma" data-sec="III · Figma">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · <b>Lab</b></span></div>
-  <div class="canvas">
-    <div class="kicker">On y retourne</div>
-    <h2 class="sm">Lab 2 — le même écran, dans votre fichier.</h2>
-    <div class="lab">
-      <div class="left">
-        <div class="lbl">La consigne</div>
-        <h3>Reprenez<br>l'écran du lab 1.</h3>
-        <p>Pas un nouveau sujet. <b>Le même écran</b>, poussé dans un fichier Figma neuf, à votre nom.</p>
-        <ul class="ul tight" style="margin-top:22px">
-          <li>Créez le fichier, liez les bibliothèques V2</li>
-          <li><span class="tk">/design-figma</span> + la description + le lien</li>
-          <li>Regardez le canvas se remplir, arrêtez si ça dérape</li>
-          <li>Cliquez sur trois composants : bibliothèque V2 ?</li>
-        </ul>
-        <div class="clock">25 minutes<span>Je passe dans les rangs</span></div>
-      </div>
-      <div class="right">
-        <div class="lbl">Le vrai objectif</div>
-        <h3>Savoir<br>quand s'arrêter.</h3>
-        <p>Certains d'entre vous vont trouver ça <b>plus lent que le HTML</b>. C'est une conclusion valable — c'est même souvent la bonne.</p>
-        <ul class="ul tight" style="margin-top:22px">
-          <li>Notez le moment où vous auriez dû rester en HTML</li>
-          <li>Notez ce qu'il a dû fabriquer à la main</li>
-          <li>Ne réparez rien à la main dans Figma : redemandez</li>
-        </ul>
-        <div class="clock">À la fin<span>On compare les deux versions</span></div>
-      </div>
-    </div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">30</div>
-</section>
-
-<!-- === 31 — SECTION IV ================================================= -->
-<section class="slide divider" data-title="IV · Après l'atelier" data-sec="Section IV">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Section IV</span></div>
-  <div class="canvas">
-    <div class="num">MODULE IV · 10 MINUTES</div>
-    <h2>Après<br>l'atelier</h2>
-    <p class="lede">Ce que vous venez d'apprendre ne vaut que si vous le refaites <b>la semaine prochaine, sur un ticket ordinaire</b>. Voilà ce qu'il faut garder sous la main pour que ça arrive.</p>
-    <div class="meta">
-      <div><b>On pose</b>La limite PM / designer</div>
-      <div><b>On garde</b>Le mémo<br>Le dépannage</div>
-      <div><b>On ouvre</b>Vos questions</div>
-    </div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">31</div>
-</section>
-
-<!-- === 32 — OÙ S'ARRÊTE LE PM ========================================== -->
-<section class="slide" data-title="Où s'arrête le PM" data-sec="IV · Après">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">IV · Après l'atelier</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">La suite</span></div>
   <div class="canvas">
     <div class="kicker">La ligne</div>
     <h2 class="sm">Vous illustrez une intention.<br>Vous ne concevez pas le produit.</h2>
-    <p class="lede">Cette ligne n'est pas une politesse. Un écran généré est <b>convaincant bien avant d'être juste</b> — et c'est exactement ce qui le rend dangereux quand il circule sans être annoncé pour ce qu'il est.</p>
+    <p class="lede">Cette ligne n'est pas une politesse. Un écran généré est <b>convaincant bien avant d'être juste</b> — c'est exactement ce qui le rend dangereux quand il circule sans être annoncé pour ce qu'il est.</p>
     <div class="panels three">
       <div class="panel good">
         <header>Allez-y</header>
@@ -1337,73 +921,84 @@ chemin absolu.</div>
           <ul class="ul tight no">
             <li>Trancher une question de conception</li>
             <li>Ajouter au design system</li>
-            <li>Faire passer un proto pour une maquette validée</li>
+            <li>Faire passer un prototype pour une maquette validée</li>
           </ul>
         </div>
       </div>
     </div>
     <div class="exit"><span class="lbl">La phrase à coller à côté de chaque écran</span><span>« Prototype fait par moi pour illustrer le ticket — pas une maquette validée. »</span></div>
   </div>
-  <div class="progress"><i></i></div><div class="folio">32</div>
+  <div class="progress"><i></i></div><div class="folio">21</div>
 </section>
 
-<!-- === 33 — LE MÉMO ==================================================== -->
-<section class="slide" data-title="Le mémo" data-sec="IV · Après">
+<!-- === 22 — PAR OÙ COMMENCER ============================================ -->
+<section class="slide" data-title="Par où commencer" data-sec="La suite">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">IV · Après l'atelier</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">La suite</span></div>
+  <div class="canvas">
+    <div class="kicker">Si l'envie vous prend</div>
+    <h2 class="sm">Trois pas, dans cet ordre.</h2>
+    <p class="lede">Rien de tout ça n'est urgent, et personne ne vous demande de vous y mettre demain. Mais si vous voulez essayer, voilà le chemin le plus court.</p>
+    <div class="steps three">
+      <div class="step">
+        <div class="n">PAS 01</div>
+        <div class="t">Installez, ouvrez un dossier</div>
+        <div class="d">L'application suffit. Un dossier vide à vous, et un <span class="tk">CLAUDE.md</span> de dix lignes — celui de tout à l'heure fait l'affaire.</div>
+        <div class="flag">Vingt minutes,<br>une seule fois.</div>
+      </div>
+      <div class="step">
+        <div class="n">PAS 02</div>
+        <div class="t">Rejouez un écran qui existe</div>
+        <div class="d">Prenez un écran que vous connaissez par cœur et demandez-le. Vous verrez l'écart tout de suite, sans avoir rien à juger.</div>
+        <div class="flag">Le meilleur test,<br>et le moins risqué.</div>
+      </div>
+      <div class="step">
+        <div class="n">PAS 03</div>
+        <div class="t">Puis un vrai ticket</div>
+        <div class="d">Mode plan, le skill, et vous lisez le plan avant de dire oui. Notez les questions qu'il vous pose : ce sont les trous de votre spec.</div>
+        <div class="flag">C'est là que<br>ça devient utile.</div>
+      </div>
+    </div>
+    <div class="rule-strip"><span class="lbl">Et sinon</span><span>Vous pouvez aussi ne rien installer et simplement <b>me demander l'écran</b>. C'est déjà mieux qu'un écran hors design system.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">22</div>
+</section>
+
+<!-- === 23 — LE MÉMO ===================================================== -->
+<section class="slide" data-title="Le mémo" data-sec="La suite">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">La suite · <b>à garder</b></span></div>
   <div class="canvas">
     <div class="kicker">À garder</div>
-    <h2 class="sm">Sept commandes. C'est tout.</h2>
+    <h2 class="sm">Cinq commandes, et c'est tout.</h2>
     <table class="tbl fill">
-      <tr><th style="width:26%">Commande</th><th style="width:32%">Quand</th><th>Ce qu'elle fait</th></tr>
+      <tr><th style="width:26%">Commande</th><th style="width:30%">Quand</th><th>Ce qu'elle fait</th></tr>
       <tr><td class="k"><b>/design-setup</b></td><td>Une fois par dossier</td><td>Câble le design system dans le projet</td></tr>
-      <tr><td class="k"><b>/design-build</b></td><td>Chaque nouvel écran</td><td>Construit à partir d'une description, d'une capture ou d'un lien Figma</td></tr>
+      <tr><td class="k"><b>/design-build</b></td><td>Chaque nouvel écran</td><td>Construit depuis une description, une capture ou un lien Figma</td></tr>
       <tr><td class="k"><b>/design-audit</b></td><td>Avant de montrer</td><td>Rapport Critique / Avertissements / Conforme, sans rien modifier</td></tr>
-      <tr><td class="k"><b>/design-fix</b></td><td>Après l'audit</td><td>Applique les corrections, avec votre accord</td></tr>
-      <tr><td class="k"><b>/design-figma</b></td><td>Module 3</td><td>Construit dans Figma à partir des composants publiés</td></tr>
       <tr><td class="k"><b>/design-lookup</b></td><td>En dix secondes</td><td>« Ce composant existe ? Il s'appelle comment ? »</td></tr>
-      <tr><td class="k"><b>/design-prompt</b></td><td>Quand vous séchez</td><td>Rédige le prompt Claude Code pour la tâche que vous décrivez</td></tr>
+      <tr><td class="k"><b>/design-figma</b></td><td>Pour le relais design</td><td>Construit dans Figma depuis les composants publiés</td></tr>
     </table>
-    <div class="rule-strip"><span class="lbl">Et la seule habitude</span><span>Mode plan, toujours. C'est le geste qui rapporte le plus, et le plus facile à oublier.</span></div>
+    <div class="rule-strip"><span class="lbl">Et la seule habitude</span><span>Le mode plan. C'est le geste qui rapporte le plus, et le plus facile à oublier.</span></div>
   </div>
-  <div class="progress"><i></i></div><div class="folio">33</div>
+  <div class="progress"><i></i></div><div class="folio">23</div>
 </section>
 
-<!-- === 34 — DÉPANNAGE GÉNÉRAL ========================================== -->
-<section class="slide" data-title="Dépannage" data-sec="IV · Après">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">IV · <b>à garder ouvert</b></span></div>
-  <div class="canvas">
-    <div class="kicker">Quand ça ne marche pas</div>
-    <h2 class="sm">Six pannes, six gestes.</h2>
-    <div class="chk">
-      <div class="it"><div class="box"></div><div><div class="t">Le skill ne se déclenche pas</div><div class="d">Le nommer : <span class="tk">/design-guidelines</span>. Vérifier le plugin avec <span class="tk">/plugin</span>.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">« Je ne peux pas lire les specs »</div><div class="d"><span class="tk">gh auth status</span> puis <span class="tk">gh auth login</span>. Vérifier l'accès à <span class="tk">agorapulse/design</span>.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Figma répond « rien de sélectionné »</div><div class="d">Normal si le fichier est vide. Ça n'empêche pas de construire — continuez.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Le MCP Figma est déconnecté</div><div class="d"><span class="tk">/mcp</span> → Figma → réauthentifier. Attention au bon compte Figma si vous en avez plusieurs.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Il répète la même erreur</div><div class="d"><span class="tk">/clear</span> et repartir du fichier existant. Le contexte s'était encombré.</div></div></div>
-      <div class="it"><div class="box"></div><div><div class="t">Le résultat est joli mais générique</div><div class="d">Le skill n'a pas tourné. Recommencer en le nommant d'abord — ne pas rafistoler après.</div></div></div>
-    </div>
-    <div class="exit"><span class="lbl">En dernier recours</span><span>Un message d'erreur du skill est une bonne nouvelle : il refuse de deviner. C'est un silence poli qui devrait vous inquiéter.</span></div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">34</div>
-</section>
-
-<!-- === 35 — QUESTIONS ================================================== -->
+<!-- === 24 — QUESTIONS =================================================== -->
 <section class="slide divider" data-title="Questions" data-sec="Fin">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Fin</span></div>
   <div class="canvas">
     <div class="num">MERCI</div>
     <h2>Questions</h2>
-    <p class="lede">Et si vous n'en avez pas maintenant : ouvrez un écran la semaine prochaine, sur un vrai ticket. <b>C'est là qu'elles arrivent.</b></p>
+    <p class="lede">Et si vous n'en avez pas maintenant : la prochaine fois que vous écrivez « un bouton en haut à droite » dans un ticket, <b>demandez-vous si vous ne pourriez pas le montrer</b>.</p>
     <div class="meta">
-      <div><b>Le deck</b>Reste en ligne<br>Touche O pour le plan</div>
-      <div><b>Le canal</b>Vos écrans,<br>vos ratés, vos trouvailles</div>
-      <div><b>Et surtout</b>Montrez vos écrans<br>même les moches</div>
+      <div><b>Ce deck</b>Reste en ligne<br>Touche O pour le plan</div>
+      <div><b>Les protos</b>Archie et le DS Quiz<br>sont ouverts à tous</div>
+      <div><b>Et surtout</b>Montrez-moi vos écrans,<br>même les moches</div>
     </div>
   </div>
-  <div class="progress"><i></i></div><div class="folio">35</div>
+  <div class="progress"><i></i></div><div class="folio">24</div>
 </section>
 
 </div><!-- /.stage -->
@@ -1517,11 +1112,11 @@ function toggleOverview(){ov.classList.toggle('on');}
 
 /* ==========================================================================
    === 4. ÉDITION EN LIGNE ================================================
-   Corriger une formulation pendant l'atelier sans rouvrir l'éditeur.
+   Corriger une formulation en séance sans rouvrir l'éditeur.
    ========================================================================== */
 const EDITABLE='h1,h2,h3,.lede,.cb p,.panel .body p,.ul li,.step .t,.step .d,.step .flag,'+
-  '.chk .t,.chk .d,.tier .what,.tier .ex,.kicker,.exit span,.rule-strip span,.lab p,'+
-  '.toc a .t,.toc a .d,.cover .sub,.cover .desc,.mod .t,.mod .d,.tbl td,.meta div';
+  '.kicker,.exit span,.rule-strip span,.tbl td,.meta div,'+
+  '.cover .sub,.cover .desc,.mod .t,.mod .d';
 function toggleEdit(on){
   const active=document.body.classList.contains('editing');
   const want=(on===undefined)?!active:on;

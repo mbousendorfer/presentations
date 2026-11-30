@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Construit par des agents — Protopulse</title>
+<meta name="description" content="Comment Protopulse, un prototype agentique, a été construit en six jours avec Claude Code : la spec qui sert de prompt, une session par agent, des loops qui relisent et mergent seules.">
+
+<!-- ==========================================================================
+     TYPOGRAPHIE
+     Averta Std — la police de marque — pour tout le texte de lecture.
+     Azeret Mono pour l'appareil technique : commandes, chemins, cotes.
+     Les .woff2 sont ceux du repo (assets/fonts), partagés par toutes les pages.
+     ========================================================================== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+@font-face{font-family:'Averta Std';src:url('../assets/fonts/AvertaStd-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Averta Std';src:url('../assets/fonts/AvertaStd-Semibold.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Averta Std';src:url('../assets/fonts/AvertaStd-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Averta Std';src:url('../assets/fonts/AvertaStd-Extrabold.woff2') format('woff2');font-weight:800;font-display:swap}
+@font-face{font-family:'Averta Std';src:url('../assets/fonts/AvertaStd-Black.woff2') format('woff2');font-weight:900;font-display:swap}
+
+/* ==========================================================================
+   === TOKENS DU DECK =======================================================
+   Le deck parle du design system : il est lui-même bâti sur des rôles,
+   pas sur des valeurs posées à la main.
+   ========================================================================== */
+:root{
+  /* ref — les primitives */
+  --white:#FFFFFF;
+  --ink-1000:#101827; --ink-600:#5E6E86; --ink-400:#8D9AAB;
+  --ink-200:#DFE3E8; --ink-100:#EDEFF2; --ink-050:#F9F9FA;
+  --orange:#FF6726; --orange-soft:#FFF5F2; --orange-deep:#B03F06;
+  --blue:#178DFE;  --blue-soft:#F3F8FF;  --blue-deep:#086DC9;
+  --green:#11B43A; --green-soft:#F3FAF3; --green-deep:#097F26;
+  --red:#FD4F42;   --red-soft:#FFF5F4;   --red-deep:#C50B0C;
+  --purple:#6554C0; --purple-soft:#F7F7FF;
+  --yellow:#C18A0E;
+  --menthol:#11ABA6;
+
+  /* sys — les rôles */
+  --surface:var(--white);
+  --surface-sunken:var(--ink-050);
+  --surface-raised:#FFFFFF;
+  --text-default:var(--ink-1000);
+  --text-secondary:var(--ink-600);
+  --text-tertiary:var(--ink-400);
+  --border-strong:var(--ink-1000);
+  --border-subtle:rgba(16,24,39,.14);
+  --border-hairline:rgba(16,24,39,.07);
+  --accent:var(--orange);
+  --on-accent:#FFFFFF;
+  --invert-bg:var(--ink-1000);
+  --invert-fg:#FFFFFF;
+  --invert-fg-soft:rgba(255,255,255,.68);
+
+  /* typographie */
+  --disp:'Averta Std',system-ui,sans-serif;
+  --sans:'Averta Std',system-ui,sans-serif;
+  --mono:'Azeret Mono',ui-monospace,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#0B1220}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+
+/* ==========================================================================
+   === SCÈNE 16:9 FIXE (1920×1080) =========================================
+   Le contenu n'est jamais reflowé : la scène entière est mise à l'échelle.
+   ========================================================================== */
+.viewport{position:fixed;inset:0;overflow:hidden;background:#0B1220}
+.stage{
+  position:absolute;left:50%;top:50%;
+  width:1920px;height:1080px;
+  transform-origin:center center;transform:translate(-50%,-50%) scale(1);
+  background:var(--surface);overflow:hidden;color:var(--text-default);
+  box-shadow:0 40px 120px rgba(0,0,0,.5);
+}
+.slide{position:absolute;inset:0;visibility:hidden;opacity:0;pointer-events:none;
+  transition:opacity .38s ease}
+.slide.active{visibility:visible;opacity:1;pointer-events:auto}
+
+/* ==========================================================================
+   === CHROME COMMUN : grille, topbar, folio ===============================
+   ========================================================================== */
+.cols{position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,1fr);padding:0 110px;pointer-events:none}
+.cols span{border-left:1px solid var(--border-hairline)}
+.cols span:last-child{border-right:1px solid var(--border-hairline)}
+
+.topbar{position:absolute;left:110px;right:110px;top:70px;display:flex;justify-content:space-between;align-items:flex-end;
+  padding-bottom:20px;border-bottom:3px solid var(--border-strong);
+  font:500 15px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.topbar .sec{color:var(--text-secondary)}
+.topbar .sec b{color:var(--accent);font-weight:700}
+
+.folio{position:absolute;right:110px;bottom:44px;font:500 14px/1 var(--mono);letter-spacing:.2em;color:var(--text-tertiary)}
+.progress{position:absolute;left:110px;bottom:50px;width:340px;height:3px;background:var(--ink-200)}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .38s cubic-bezier(.2,.7,.2,1)}
+
+/* zone de contenu — bornée, donc jamais de débordement */
+.canvas{position:absolute;left:110px;right:110px;top:176px;bottom:96px;display:flex;flex-direction:column;min-height:0}
+
+/* ==========================================================================
+   === TYPOGRAPHIE DE SLIDE ================================================
+   ========================================================================== */
+.kicker{font:700 15px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--accent)}
+h2{font-family:var(--disp);font-weight:900;font-size:66px;line-height:1.02;letter-spacing:-.038em;margin-top:16px}
+h2.sm{font-size:54px}
+h2 .hi{background:var(--accent);color:var(--on-accent);padding:0 6px 4px 12px;display:inline-block}
+.lede{font-family:var(--sans);font-weight:500;font-size:26px;line-height:1.42;color:var(--text-secondary);max-width:1440px;margin-top:18px}
+.lede b{color:var(--text-default);font-weight:700}
+
+code,.tk{font-family:var(--mono);font-size:.86em;font-weight:500;background:var(--ink-050);
+  border:1px solid var(--border-subtle);padding:2px 7px;white-space:nowrap}
+.tk.accent{background:var(--orange-soft);border-color:rgba(255,103,38,.35);color:var(--orange-deep)}
+.tk.blue{background:var(--blue-soft);border-color:rgba(23,141,254,.32);color:var(--blue-deep)}
+.tk.green{background:var(--green-soft);border-color:rgba(17,180,58,.3);color:var(--green-deep)}
+.tk.red{background:var(--red-soft);border-color:rgba(253,79,66,.32);color:var(--red-deep)}
+/* variante sur fond sombre : sinon la puce devient un bloc blanc illisible */
+.slide.divider .tk,.panel.dark .tk{
+  background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
+
+/* ==========================================================================
+   === SLIDE DE SECTION ====================================================
+   ========================================================================== */
+.slide.divider{background:var(--invert-bg);color:var(--invert-fg)}
+.slide.divider .topbar{border-bottom-color:rgba(255,255,255,.3);color:rgba(255,255,255,.7)}
+.slide.divider .topbar .sec{color:rgba(255,255,255,.45)}
+.slide.divider .folio{color:rgba(255,255,255,.4)}
+.slide.divider .progress{background:rgba(255,255,255,.18)}
+.slide.divider .cols span{border-color:rgba(255,255,255,.06)}
+.divider .canvas{justify-content:center}
+.divider .num{font:700 15px/1 var(--mono);letter-spacing:.24em;color:var(--accent)}
+.divider h2{font-size:132px;line-height:.92;letter-spacing:-.05em;margin-top:26px;text-transform:uppercase}
+.divider .lede{color:var(--invert-fg-soft);font-size:30px;max-width:1180px;margin-top:34px}
+.divider .lede b{color:#fff}
+.divider .meta{margin-top:46px;display:flex;gap:56px;border-top:1px solid rgba(255,255,255,.22);padding-top:26px}
+.divider .meta div{font:500 15px/1.5 var(--mono);color:rgba(255,255,255,.6);letter-spacing:.04em}
+.divider .meta b{display:block;color:var(--accent);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:13px;margin-bottom:8px}
+
+/* ==========================================================================
+   === COMPOSANT : liste de constats numérotés =============================
+   ========================================================================== */
+.claims{display:grid;grid-template-columns:1fr 1fr;border-top:3px solid var(--border-strong);margin-top:auto}
+.claims.fill{flex:1;min-height:0;margin-top:26px;align-content:stretch}
+.claims.one{grid-template-columns:1fr}
+.claim{display:grid;grid-template-columns:46px 1fr;gap:18px;padding:22px 0;border-bottom:1px solid var(--border-subtle);align-items:start}
+.claims:not(.one) .claim:nth-child(odd){border-right:1px solid var(--border-subtle);padding-right:46px}
+.claims:not(.one) .claim:nth-child(even){padding-left:46px}
+.claims.labels .claim{grid-template-columns:150px 1fr}
+.claim .n{font:700 13px/1 var(--mono);letter-spacing:.1em;color:var(--text-tertiary);white-space:nowrap;padding-top:11px}
+.cb h3{font-family:var(--disp);font-weight:800;font-size:34px;line-height:1.1;letter-spacing:-.028em}
+.cb p{font-family:var(--sans);font-weight:500;font-size:19px;line-height:1.5;color:var(--text-secondary);margin-top:12px}
+.cb p b{color:var(--text-default);font-weight:700}
+
+/* ==========================================================================
+   === COMPOSANT : panneau bordé ===========================================
+   ========================================================================== */
+.panels{display:grid;gap:26px;margin-top:30px;flex:1;min-height:0}
+.panels.two{grid-template-columns:1fr 1fr}
+.panels.three{grid-template-columns:repeat(3,1fr)}
+.panel{border:2px solid var(--border-strong);display:flex;flex-direction:column;background:var(--surface-raised);min-height:0}
+.panel>header{padding:16px 24px;border-bottom:2px solid var(--border-strong);display:flex;justify-content:space-between;align-items:center;
+  font:700 14px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase}
+.panel>header .tag{font-weight:500;letter-spacing:.06em;text-transform:none;opacity:.82;font-size:13px}
+.panel .body{padding:24px;flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}
+.panel .body p{font-family:var(--sans);font-weight:500;font-size:19px;line-height:1.5;color:var(--text-secondary)}
+.panel .body p b{color:var(--text-default);font-weight:700}
+.panel.bad{border-color:var(--red)}
+.panel.bad>header{border-bottom-color:var(--red);background:var(--red-soft);color:var(--red-deep)}
+.panel.good{border-color:var(--green)}
+.panel.good>header{border-bottom-color:var(--green);background:var(--green-soft);color:var(--green-deep)}
+.panel.dark{border-color:var(--invert-bg);background:var(--invert-bg);color:var(--invert-fg)}
+.panel.dark>header{border-bottom-color:rgba(255,255,255,.24);color:var(--accent)}
+.panel.dark .body p{color:var(--invert-fg-soft)}
+.panel.dark .body p b{color:#fff}
+.panel.accent{border-color:var(--accent)}
+.panel.accent>header{border-bottom-color:var(--accent);background:var(--orange-soft);color:var(--orange-deep)}
+/* pied de panneau : la phrase de chute est calée en bas et séparée par un
+   filet — sans ça, le margin-top:auto ouvre un trou au milieu du panneau */
+.panel .body p.foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--border-subtle);font-size:18px}
+.panel.dark .body p.foot{border-top-color:rgba(255,255,255,.22)}
+.panel.bad .body p.foot{border-top-color:rgba(253,79,66,.32)}
+.panel.good .body p.foot{border-top-color:rgba(17,180,58,.3)}
+.panel.accent .body p.foot{border-top-color:rgba(255,103,38,.35)}
+
+/* liste à puces carrées dans un panneau */
+.ul{list-style:none;display:flex;flex-direction:column;gap:12px}
+.ul li{position:relative;padding-left:26px;font-family:var(--sans);font-weight:500;font-size:19px;line-height:1.45;color:var(--text-secondary)}
+.ul li::before{content:'';position:absolute;left:0;top:9px;width:9px;height:9px;background:var(--accent)}
+.ul li b{color:var(--text-default);font-weight:700}
+.panel.dark .ul li{color:var(--invert-fg-soft)}
+.panel.dark .ul li b{color:#fff}
+.ul.tight li{font-size:17px}
+.ul.no li::before{background:var(--red)}
+.ul.yes li::before{background:var(--green)}
+
+/* ==========================================================================
+   === COMPOSANT : vitrine — une capture + son commentaire =================
+   C'est le composant central du deck : on montre l'objet réel, on l'explique
+   à côté. L'image est cadrée par la boîte, jamais l'inverse.
+   ========================================================================== */
+.showcase{display:grid;grid-template-columns:1.78fr 1fr;gap:38px;margin-top:26px;flex:1;min-height:0}
+.art{border:2px solid var(--border-strong);overflow:hidden;background:var(--surface-sunken);min-height:0;position:relative}
+/* la capture est toujours montrée en entier — on ne rogne jamais le bord d'un
+   écran, sinon on coupe un onglet ou une colonne et ça se voit. Le fond de la
+   boîte est assorti à celui de la capture pour que le calage soit invisible. */
+.art img{width:100%;height:100%;object-fit:contain;object-position:center center;display:block}
+.art.paper{background:#F7F8FA}
+.art.dark{background:#0B0B0D}
+.art.navy{background:#29334A}
+.showcase .txt{display:flex;flex-direction:column;min-height:0}
+.showcase .txt .ul{margin-top:2px}
+.showcase .txt .ul li{font-size:17.5px;line-height:1.42}
+.showcase .rule-strip{padding:20px 22px;gap:0;flex-direction:column;align-items:flex-start}
+.showcase .rule-strip .lbl{margin-bottom:10px}
+.showcase .rule-strip span{font-size:20px}
+
+/* ==========================================================================
+   === COMPOSANT : bloc de prompt / d'extrait ==============================
+   ========================================================================== */
+.prompt{background:var(--invert-bg);color:#E9EEF6;border-left:8px solid var(--accent);
+  padding:26px 30px;font:400 19px/1.62 var(--mono);white-space:pre-wrap;overflow:hidden}
+.prompt .c{color:#7C8CA5}
+.prompt .k{color:var(--accent);font-weight:700}
+.prompt .v{color:#7FD69B}
+.prompt.sm{font-size:16px;line-height:1.6;padding:20px 24px}
+.prompt.xs{font-size:14.5px;line-height:1.6;padding:18px 22px}
+
+/* ==========================================================================
+   === COMPOSANT : tableau ==================================================
+   ========================================================================== */
+.tbl{width:100%;border-collapse:collapse;margin-top:26px;font-family:var(--sans)}
+.tbl th{text-align:left;font:700 13px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--text-secondary);
+  padding:0 20px 14px 0;border-bottom:3px solid var(--border-strong)}
+.tbl td{padding:16px 20px 16px 0;border-bottom:1px solid var(--border-subtle);font-weight:500;font-size:19.5px;line-height:1.36;color:var(--text-secondary);vertical-align:top}
+.tbl td b{color:var(--text-default);font-weight:700}
+.tbl td.k{font-family:var(--mono);font-size:16.5px;font-weight:500;color:var(--text-default);white-space:nowrap}
+/* variante « fill » : le tableau occupe la hauteur libre et les lignes se
+   répartissent l'espace, au lieu de laisser un tiers de slide vide */
+.tbl.fill{flex:1;min-height:0;height:100%}
+.tbl .dot{display:inline-block;width:13px;height:13px;margin-right:10px;vertical-align:-1px;border-radius:50%}
+.tbl tr:last-child td{border-bottom:0}
+
+/* ==========================================================================
+   === COMPOSANT : étapes numérotées =======================================
+   ========================================================================== */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);border-top:3px solid var(--border-strong);margin-top:30px;flex:1;min-height:0}
+.steps.three{grid-template-columns:repeat(3,1fr)}
+.step{padding:26px 34px 26px 0;border-right:1px solid var(--border-subtle);display:flex;flex-direction:column}
+.step:last-child{border-right:0}
+.step:not(:first-child){padding-left:34px}
+.step .n{font:700 13px/1 var(--mono);letter-spacing:.18em;color:var(--accent)}
+.step .t{font-family:var(--disp);font-weight:800;font-size:29px;line-height:1.12;letter-spacing:-.026em;margin-top:14px}
+.step .d{font-family:var(--sans);font-weight:500;font-size:18px;line-height:1.48;color:var(--text-secondary);margin-top:12px}
+.step .flag{margin-top:auto;padding-top:18px;font:500 14px/1.5 var(--mono);color:var(--text-tertiary)}
+
+/* ==========================================================================
+   === COMPOSANT : bandeau de règle et chute ===============================
+   ========================================================================== */
+.rule-strip{display:flex;align-items:center;gap:26px;background:var(--surface-sunken);
+  border-left:8px solid var(--accent);padding:24px 30px;margin-top:26px}
+.rule-strip .lbl{font:700 13px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--accent);flex:none}
+.rule-strip span{font-family:var(--sans);font-weight:600;font-size:23px;line-height:1.38}
+.rule-strip.red{border-left-color:var(--red);background:var(--red-soft)}
+.rule-strip.red .lbl{color:var(--red-deep)}
+
+.exit{margin-top:auto;background:var(--invert-bg);color:#fff;padding:26px 32px;display:flex;align-items:center;gap:26px}
+.exit .lbl{font:700 13px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--accent);flex:none}
+.exit span{font-family:var(--sans);font-weight:600;font-size:23px;line-height:1.4}
+
+/* ==========================================================================
+   === COUVERTURE ==========================================================
+   ========================================================================== */
+.cover{position:absolute;left:110px;right:110px;top:200px;bottom:96px;display:flex;flex-direction:column}
+.cover h1{font-family:var(--disp);font-weight:900;font-size:168px;line-height:.86;letter-spacing:-.05em;
+  text-transform:uppercase;margin-top:30px;max-width:1400px}
+.cover h1 .hi{background:var(--accent);color:var(--on-accent);padding:0 6px 10px 16px;display:inline-block}
+.cover .sub{font-family:var(--disp);font-weight:700;font-size:34px;line-height:1.3;margin-top:44px;max-width:1120px}
+.cover .desc{font-family:var(--disp);font-weight:500;font-size:24px;line-height:1.5;color:var(--text-secondary);margin-top:18px;max-width:1040px}
+.modules{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);border-top:3px solid var(--border-strong)}
+.mod{padding:26px 40px 6px 0;border-right:1px solid var(--border-subtle)}
+.mod:last-child{border-right:0;padding-right:0}
+.mod .n{font:700 13px/1 var(--mono);letter-spacing:.16em;color:var(--text-tertiary)}
+.mod .t{font-family:var(--disp);font-weight:800;font-size:27px;line-height:1.12;letter-spacing:-.02em;margin-top:12px}
+.mod .d{font:500 15px/1.45 var(--mono);color:var(--text-secondary);margin-top:10px}
+
+/* ==========================================================================
+   === MOTION : révélation en cascade à l'entrée de chaque slide ===========
+   ========================================================================== */
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.slide.active .topbar,.slide.active .kicker,.slide.active h2,.slide.active .lede,
+.slide.active .num,.slide.active .meta,
+.slide.active .claim,.slide.active .panel,.slide.active .step,
+.slide.active .prompt,.slide.active .rule-strip,.slide.active .exit,
+.slide.active .tbl,.slide.active .toc a,.slide.active .art,.slide.active .showcase .txt,
+.slide.active .cover h1,.slide.active .cover .sub,.slide.active .cover .desc,.slide.active .mod{
+  animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+.slide.active .topbar{animation-delay:.02s}
+.slide.active .kicker,.slide.active .num{animation-delay:.08s}
+.slide.active h2{animation-delay:.14s}
+.slide.active .lede{animation-delay:.22s}
+.slide.active .cover h1{animation-delay:.16s}
+.slide.active .cover .sub{animation-delay:.44s}
+.slide.active .cover .desc{animation-delay:.52s}
+.slide.active .tbl,.slide.active .meta{animation-delay:.3s}
+.slide.active .art{animation-delay:.3s}
+.slide.active .showcase .txt{animation-delay:.4s}
+.slide.active .claim:nth-child(1),.slide.active .panel:nth-child(1),
+.slide.active .step:nth-child(1),.slide.active .mod:nth-child(1){animation-delay:.3s}
+.slide.active .claim:nth-child(2),.slide.active .panel:nth-child(2),
+.slide.active .step:nth-child(2),.slide.active .mod:nth-child(2){animation-delay:.36s}
+.slide.active .claim:nth-child(3),.slide.active .panel:nth-child(3),
+.slide.active .step:nth-child(3),.slide.active .mod:nth-child(3){animation-delay:.42s}
+.slide.active .claim:nth-child(4),.slide.active .step:nth-child(4){animation-delay:.48s}
+.slide.active .claim:nth-child(n+5){animation-delay:.54s}
+.slide.active .prompt{animation-delay:.34s}
+.slide.active .rule-strip,.slide.active .exit{animation-delay:.5s}
+
+/* ==========================================================================
+   === UI HORS SCÈNE : plan, aide, barre d'édition =========================
+   ========================================================================== */
+.overview{position:fixed;inset:0;background:rgba(11,18,32,.97);z-index:60;display:none;
+  padding:60px 70px;overflow:auto}
+.overview.on{display:block}
+.overview h4{color:#fff;font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.18em;
+  text-transform:uppercase;margin-bottom:28px;opacity:.62}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(200px,20vw,260px),1fr));gap:14px}
+.ov-item{border:1px solid rgba(255,255,255,.16);padding:16px 18px;cursor:pointer;color:#fff;
+  transition:border-color .16s ease,background .16s ease}
+.ov-item:hover{border-color:var(--orange);background:rgba(255,103,38,.1)}
+.ov-item.cur{border-color:var(--orange);background:var(--orange)}
+.ov-item .n{font:500 11px/1 var(--mono);letter-spacing:.14em;opacity:.6;text-transform:uppercase}
+.ov-item .t{font-family:var(--disp);font-weight:700;font-size:clamp(14px,1.1vw,17px);line-height:1.2;margin-top:9px}
+
+.hint{position:fixed;left:18px;bottom:16px;z-index:50;color:rgba(255,255,255,.42);
+  font:500 11px/1.6 var(--mono);letter-spacing:.1em;text-transform:uppercase;pointer-events:none;
+  transition:opacity .5s ease}
+.hint.hide{opacity:0}
+
+.editbar{position:fixed;top:0;left:0;right:0;z-index:70;background:var(--orange);color:#fff;
+  padding:11px 18px;display:none;gap:16px;align-items:center;
+  font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+body.editing .editbar{display:flex}
+body.editing [contenteditable]{outline:1px dashed rgba(255,103,38,.55);outline-offset:3px}
+body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+
+/* ==========================================================================
+   === AJOUTS PROPRES À CE DECK ============================================
+   Chiffres, organigramme des sessions, constats compacts, couleurs d'agent.
+   ========================================================================== */
+:root{
+  --a-nova:#CC2878; --a-atlas:#DC6A30; --a-iris:#8A62CC;
+  --a-echo:#12AABA; --a-sage:#42B85A; --a-juno:#12A87A;
+}
+
+/* --- grille de chiffres ------------------------------------------------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:3px solid var(--border-strong);margin-top:34px;flex:1;min-height:0}
+.stat{padding:26px 30px 22px 0;border-bottom:1px solid var(--border-subtle);display:flex;flex-direction:column;justify-content:flex-end}
+.stat:not(:nth-child(4n)){border-right:1px solid var(--border-subtle)}
+.stat:not(:nth-child(4n+1)){padding-left:30px}
+.stat .v{font-family:var(--disp);font-weight:900;font-size:92px;line-height:.9;letter-spacing:-.045em}
+.stat .v small{font-size:38px;letter-spacing:-.02em;margin-left:6px}
+.stat .l{font-family:var(--sans);font-weight:600;font-size:21px;line-height:1.3;margin-top:14px}
+.stat .s{font:500 14px/1.5 var(--mono);color:var(--text-tertiary);margin-top:8px}
+.stat.hot .v{color:var(--accent)}
+.slide.active .stat{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+.slide.active .stat:nth-child(n+1){animation-delay:.3s}
+.slide.active .stat:nth-child(n+3){animation-delay:.38s}
+.slide.active .stat:nth-child(n+5){animation-delay:.46s}
+.slide.active .stat:nth-child(n+7){animation-delay:.54s}
+
+/* --- constats compacts (7 ou 8 lignes sur une slide) ------------------- */
+.claims.compact .claim{padding:16px 0;gap:14px}
+.claims.compact .cb h3{font-size:25px;letter-spacing:-.02em}
+.claims.compact .cb p{font-size:17px;margin-top:6px;line-height:1.45}
+.claims.compact .claim .n{padding-top:7px}
+
+/* --- organigramme des sessions ----------------------------------------- */
+.org{display:flex;flex-direction:column;align-items:center;margin-top:26px;flex:1;min-height:0}
+.org .node{border:2px solid var(--border-strong);background:var(--surface);padding:14px 26px;text-align:center;position:relative}
+.org .node .t{font-family:var(--disp);font-weight:800;font-size:24px;letter-spacing:-.02em;line-height:1.15}
+.org .node .d{font:500 14px/1.5 var(--mono);color:var(--text-secondary);margin-top:6px}
+.org .node.dark{background:var(--invert-bg);border-color:var(--invert-bg);color:#fff}
+.org .node.dark .d{color:var(--invert-fg-soft)}
+.org .node.accent{border-color:var(--accent);background:var(--orange-soft)}
+.org .node.accent .t{color:var(--orange-deep)}
+.org .vl{width:2px;height:24px;background:var(--border-strong);flex:none}
+.org .fan{display:grid;grid-template-columns:repeat(6,1fr);gap:18px;width:100%;position:relative;padding:24px 0}
+.org .fan::before,.org .fan::after{content:'';position:absolute;left:calc(100%/12);right:calc(100%/12);height:2px;background:var(--border-strong)}
+.org .fan::before{top:0}.org .fan::after{bottom:0}
+.org .fan .node{padding:14px 12px 16px;border-top-width:7px}
+.org .fan .node::before,.org .fan .node::after{content:'';position:absolute;left:50%;width:2px;height:24px;background:var(--border-strong)}
+.org .fan .node::before{top:-31px}.org .fan .node::after{bottom:-26px}
+.org .fan .node .t{font-size:26px}
+.org .fan .node .d{font-size:13px}
+.org .side{position:absolute;right:0;top:0;width:430px}
+.slide.active .org .node{animation:rise .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:.3s}
+.slide.active .org .fan .node{animation-delay:.42s}
+
+/* --- pastille d'agent --------------------------------------------------- */
+.ag{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:12px;vertical-align:0}
+
+/* --- citation de l'utilisateur, datée ----------------------------------- */
+.prompt .d{color:#7C8CA5}
+.prompt .q{color:#fff}
+
+/* --- tableau plus serré ------------------------------------------------- */
+.tbl.compact td{font-size:18px;padding:13px 20px 13px 0}
+.tbl.compact td.k{font-size:15.5px;white-space:normal}
+.tbl td .q{font-style:italic;color:var(--text-default)}
+/* deck à lire : on donne plus de corps aux textes de panneaux et d'étapes */
+.panel .body p,.ul li{font-size:21px}
+.ul.tight li{font-size:20px}
+.ul{gap:15px}
+.step .d{font-size:20px}
+.showcase .txt .ul li{font-size:20px}
+.prompt.sm{font-size:18px}
+/* une chute posée sous des panneaux garde son souffle */
+.panels + .exit,.panels + .rule-strip{margin-top:26px}
+
+</style>
+</head>
+<body>
+
+<div class="editbar" id="editbar">
+  <span>Mode édition</span>
+  <span style="font-weight:500;letter-spacing:.06em;text-transform:none">Clique sur un texte pour le modifier · Ctrl/⌘+S pour télécharger le fichier modifié · E pour sortir</span>
+</div>
+
+<div class="viewport">
+<div class="stage" id="stage">
+
+<!-- === 01 — COUVERTURE ================================================== -->
+<section class="slide active" data-title="Couverture">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Vendredi est partage · <b>Protopulse</b></span></div>
+  <div class="cover">
+    <div class="kicker">Protopulse · Claude Code</div>
+    <h1>Construit par<br><span class="hi">des agents</span></h1>
+    <p class="sub">Un prototype agentique de 34 000 lignes, sorti en six jours. Comment je l'ai fait, et ce que ça change pour un PM.</p>
+    <p class="desc">Le découpage en sessions, les prompts qui écrivent des prompts, les loops qui relisent et mergent seules, et les pièges rencontrés en route.</p>
+    <div class="modules">
+      <div class="mod"><div class="n">PARTIE I</div><div class="t">Ce qu'on a construit</div><div class="d">Six agents, un Desk,<br>une autonomie qui se règle</div></div>
+      <div class="mod"><div class="n">PARTIE II</div><div class="t">Comment c'est construit</div><div class="d">La spec, le découpage,<br>les loops</div></div>
+      <div class="mod"><div class="n">PARTIE III</div><div class="t">Ce que j'en retiens</div><div class="d">Les pièges, mon rôle,<br>et comment le refaire</div></div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">01</div>
+</section>
+
+<!-- === 02 — EN CHIFFRES ================================================= -->
+<section class="slide" data-title="En chiffres" data-sec="Le point de départ">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Le point de départ</span></div>
+  <div class="canvas">
+    <div class="kicker">Du 24 au 30 novembre</div>
+    <h2>Six jours, quelques heures par jour.</h2>
+    <p class="lede">Tout est dans le repo <span class="tk">protopulse</span> : les commits, les PR, les prompts. <b>Ces chiffres sont comptés, pas estimés.</b></p>
+    <div class="stats">
+      <div class="stat"><div class="v">6<small>jours</small></div><div class="l">Du premier commit au deck</div><div class="s">24 → 30 nov.</div></div>
+      <div class="stat hot"><div class="v">196</div><div class="l">Pull requests</div><div class="s">192 mergées</div></div>
+      <div class="stat"><div class="v">515</div><div class="l">Commits</div><div class="s">411 le seul 25 nov.</div></div>
+      <div class="stat"><div class="v">39</div><div class="l">Sessions Claude Code</div><div class="s">dont 26 dans leur worktree</div></div>
+      <div class="stat hot"><div class="v">99</div><div class="l">PR ouvertes en 90 min</div><div class="s">le 25 nov., 18:00 → 19:30</div></div>
+      <div class="stat"><div class="v">61</div><div class="l">PR ouvertes par deux loops</div><div class="s">48 UI next level · 13 UI refactor</div></div>
+      <div class="stat"><div class="v">34k</div><div class="l">Lignes de TypeScript</div><div class="s">React, Vite, sans backend</div></div>
+      <div class="stat"><div class="v">49</div><div class="l">Fichiers de tests</div><div class="s">verts avant chaque merge</div></div>
+    </div>
+    <div class="exit"><span class="lbl">Ce qui a pris mon temps</span><span>Répondre à des questions, trancher des pitchs, écrire des règles. Pas coder.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">02</div>
+</section>
+
+<!-- === 03 — SECTION I =================================================== -->
+<section class="slide divider" data-title="I · Ce qu'on a construit" data-sec="Partie I">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Partie I</span></div>
+  <div class="canvas">
+    <div class="num">PARTIE I</div>
+    <h2>Ce qu'on<br>a construit</h2>
+    <p class="lede">Protopulse est un prototype cliquable, entièrement mocké, d'un outil de gestion des réseaux sociaux <b>où des agents font le travail</b> et ne remontent que ce qui demande un humain. Il sert à des tests utilisateurs en manipulation libre.</p>
+    <div class="meta">
+      <div><b>Six agents</b>Un par département,<br>avec leurs règles</div>
+      <div><b>Un Desk</b>Ce qui attend Sam,<br>une chose à la fois</div>
+      <div><b>Une autonomie</b>Suggest · Draft · Act,<br>action par action</div>
+      <div><b>En ligne</b>mbousendorfer.github.io<br>/protopulse</div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">03</div>
+</section>
+
+<!-- === 04 — LE PARI ===================================================== -->
+<section class="slide" data-title="Le pari à tester" data-sec="I · Ce qu'on a construit">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · Le pari</span></div>
+  <div class="canvas">
+    <div class="kicker">Ce que le test doit valider</div>
+    <h2 class="sm">Un SMM accepte-t-il que des agents <span class="hi">agissent seuls</span> ?</h2>
+    <p class="lede">Quatre hypothèses, reprises telles quelles de la spec. Chaque écran du prototype existe pour en tester une.</p>
+    <div class="claims fill">
+      <div class="claim"><span class="n">01</span><div class="cb"><h3>La confiance</h3><p>Il laisse un agent agir sur du contenu public <b>s'il voit pourquoi</b>, peut annuler, et règle l'autonomie lui-même.</p></div></div>
+      <div class="claim"><span class="n">02</span><div class="cb"><h3>Le Desk remplace la routine</h3><p>Le matin, il traite ce qui demande un humain en quelques minutes, <b>au lieu de parcourir chaque module</b>.</p></div></div>
+      <div class="claim"><span class="n">03</span><div class="cb"><h3>L'autonomie se gagne</h3><p>Un agent demande plus d'autonomie, preuves à l'appui. Et redescend d'un cran après des annulations.</p></div></div>
+      <div class="claim"><span class="n">04</span><div class="cb"><h3>Valider un plan, pas des items</h3><p>Approuver une semaine ou une campagne entière, <b>en retirant ce qui ne va pas</b>, plutôt que quarante posts un par un.</p></div></div>
+    </div>
+    <div class="exit"><span class="lbl">La barre</span><span>Un social media manager doit croire, pendant 45 minutes, qu'il utilise un vrai produit.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">04</div>
+</section>
+
+<!-- === 05 — LE DESK ===================================================== -->
+<section class="slide" data-title="Le Desk" data-sec="I · Ce qu'on a construit">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · 01</span></div>
+  <div class="canvas">
+    <div class="kicker">L'écran d'arrivée</div>
+    <h2 class="sm">Le Desk : dix minutes, le matin.</h2>
+    <div class="showcase">
+      <div class="art paper"><img src="img/desk.jpg" alt="Le Desk de Protopulse : brief du matin, liste Your day et une décision ouverte"></div>
+      <div class="txt">
+        <ul class="ul">
+          <li>Un brief écrit par Iris : <b>228 traités seuls, 18 qui attendent Sam</b></li>
+          <li>Trois onglets toujours visibles : Needs you, Worth a look, Good news</li>
+          <li>Une décision à la fois, avec <b>l'agent, la raison, la règle appliquée, la confiance et les sources</b></li>
+          <li>L'option recommandée en tête, un raccourci clavier par geste, et tout s'annule</li>
+        </ul>
+        <div class="rule-strip" style="margin-top:auto"><span class="lbl">Le principe</span><span>Par exception : l'agent gère ce qui est dans ses règles, et dit pourquoi il s'arrête.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">05</div>
+</section>
+
+<!-- === 06 — LES SIX AGENTS ============================================== -->
+<section class="slide" data-title="Les six agents" data-sec="I · Ce qu'on a construit">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · 02</span></div>
+  <div class="canvas">
+    <div class="kicker">L'équipe de Sam</div>
+    <h2 class="sm">Six agents, un par département.</h2>
+    <p class="lede">Chacun a ses actions, un cran d'autonomie par action, des garde-fous <b>réellement appliqués</b> et un historique. Certaines actions sont verrouillées : jamais en Act.</p>
+    <table class="tbl fill">
+      <tr><th style="width:15%">Agent</th><th style="width:15%">Département</th><th style="width:37%">Ce qu'il fait seul</th><th>Ce qui reste toujours à Sam</th></tr>
+      <tr><td class="k"><span class="ag" style="background:var(--a-nova)"></span><b>Nova</b></td><td>Inbox</td><td>Répond aux questions produit et livraison, masque le spam</td><td>Presse, juridique, blessures</td></tr>
+      <tr><td class="k"><span class="ag" style="background:var(--a-atlas)"></span><b>Atlas</b></td><td>Publishing</td><td>Déplace un post vers un meilleur créneau dans la journée</td><td>Tout post qui cite un concurrent</td></tr>
+      <tr><td class="k"><span class="ag" style="background:var(--a-iris)"></span><b>Iris</b></td><td>Insights</td><td>Écrit le brief du matin, lève les anomalies</td><td>Rien de verrouillé : le rapport à Claire attend son OK</td></tr>
+      <tr><td class="k"><span class="ag" style="background:var(--a-echo)"></span><b>Echo</b></td><td>Listening</td><td>Tague les mentions, signale les mouvements des concurrents</td><td>Riposter à un concurrent</td></tr>
+      <tr><td class="k"><span class="ag" style="background:var(--a-sage)"></span><b>Sage</b></td><td>Strategy</td><td>Réalloue les tâches entre agents pendant une campagne</td><td>Changer les piliers éditoriaux</td></tr>
+      <tr><td class="k"><span class="ag" style="background:var(--a-juno)"></span><b>Juno</b></td><td>Video</td><td>Corrige les sous-titres, recadre et applique le brand kit</td><td>Changer des mots dans la voix de quelqu'un</td></tr>
+    </table>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">06</div>
+</section>
+
+<!-- === 07 — L'AUTONOMIE ================================================= -->
+<section class="slide" data-title="L'autonomie se règle" data-sec="I · Ce qu'on a construit">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · 03</span></div>
+  <div class="canvas">
+    <div class="kicker">Le réglage central</div>
+    <h2 class="sm">L'autonomie se règle action par action.</h2>
+    <div class="showcase">
+      <div class="art paper"><img src="img/agent-nova.jpg" alt="Le profil de Nova : une demande d'autonomie chiffrée, puis la liste des actions avec Suggest, Draft et Act"></div>
+      <div class="txt">
+        <ul class="ul">
+          <li>Trois crans partout, dans cet ordre : <b>Suggest</b> (l'agent propose), <b>Draft</b> (il prépare, Sam valide), <b>Act</b> (il fait, Sam peut annuler)</li>
+          <li>Nova demande à répondre seule aux plaintes, <b>preuves à l'appui</b> : 46 réponses sur 50 approuvées sans modification</li>
+          <li>Sam peut accepter, essayer une semaine, ou refuser</li>
+          <li>Passer une action en Act <b>fait vraiment l'action</b> : les cartes quittent le Desk et deviennent des lignes de journal, avec Undo</li>
+        </ul>
+        <div class="rule-strip" style="margin-top:auto"><span class="lbl">Ce qu'on teste</span><span>Une confiance qui se gagne avec des chiffres, pas un interrupteur « autopilot ».</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">07</div>
+</section>
+
+<!-- === 08 — L'INBOX ===================================================== -->
+<section class="slide" data-title="L'Inbox" data-sec="I · Ce qu'on a construit">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · 04</span></div>
+  <div class="canvas">
+    <div class="kicker">Décisions d'abord</div>
+    <h2 class="sm">L'Inbox s'ouvre sur ce qui attend un humain.</h2>
+    <div class="showcase">
+      <div class="art paper"><img src="img/inbox.jpg" alt="L'Inbox de Protopulse : Nova a traité 22 conversations sur 38, une pile de 12 conversations attend Sam"></div>
+      <div class="txt">
+        <ul class="ul">
+          <li>En tête, une phrase de Nova : <b>22 sur 38 traitées seule</b>, et qui passe en premier</li>
+          <li>Une pile, une conversation à la fois : le message, pourquoi Nova s'arrête, depuis combien de temps le client attend</li>
+          <li>« Send all 5 ready » envoie seulement les réponses sûres</li>
+          <li>Né d'un retour au deuxième jour : <span class="q">« je ne vois pas directement ce sur quoi je devrais agir »</span></li>
+        </ul>
+        <div class="rule-strip" style="margin-top:auto"><span class="lbl">Devenu une règle</span><span>Chaque département s'ouvre sur ce qui attend Sam. Le badge du menu compte exactement ce bloc.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">08</div>
+</section>
+
+<!-- === 09 — PUBLISHING ================================================== -->
+<section class="slide" data-title="Atlas propose" data-sec="I · Ce qu'on a construit">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">I · 05</span></div>
+  <div class="canvas">
+    <div class="kicker">Proactif, et sourcé</div>
+    <h2 class="sm">Atlas propose avant qu'on lui demande.</h2>
+    <div class="showcase">
+      <div class="art paper"><img src="img/publishing.jpg" alt="Publishing : les idées d'Atlas, le mix de piliers face à la cible de Sage, et ce qui attend Sam"></div>
+      <div class="txt">
+        <ul class="ul">
+          <li>Sept idées cette semaine, et <b>pourquoi</b> : « Community est sous la cible, alors 2 sont Community »</li>
+          <li>Chaque idée porte sa preuve chiffrée, avec un lien vers l'écran d'où vient le chiffre</li>
+          <li>Les agents se lisent entre eux : la cible vient de Sage, le meilleur créneau d'Iris, la tendance d'Echo</li>
+          <li>On approuve le plan de la semaine, <b>pas chaque post</b></li>
+        </ul>
+        <div class="rule-strip" style="margin-top:auto"><span class="lbl">Un seul chiffre</span><span>Le même nombre partout : à l'écran, dans le Chat et dans ⌘K. Lu dans l'état, jamais recopié.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">09</div>
+</section>
+
+<!-- === 10 — SECTION II ================================================== -->
+<section class="slide divider" data-title="II · Comment c'est construit" data-sec="Partie II">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Partie II</span></div>
+  <div class="canvas">
+    <div class="num">PARTIE II</div>
+    <h2>Comment c'est<br>construit</h2>
+    <p class="lede">Une session au départ, puis une par agent, puis des loops qui tournent seules. <b>Tout ce que je décrivais en réunion est devenu un fichier</b> qu'une session relit à chaque tour.</p>
+    <div class="meta">
+      <div><b>La spec</b>Un prompt qui reconstruit<br>le proto de zéro</div>
+      <div><b>Le découpage</b>Une phase 0, puis<br>six sessions en parallèle</div>
+      <div><b>Les échanges</b>Des pitchs, des demandes<br>entre agents</div>
+      <div><b>Les loops</b>Relire, corriger,<br>merger, toutes les 5 min</div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">10</div>
+</section>
+
+<!-- === 11 — LA CHRONOLOGIE ============================================== -->
+<section class="slide" data-title="Six jours, quatre régimes" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · La chronologie</span></div>
+  <div class="canvas">
+    <div class="kicker">La chronologie</div>
+    <h2 class="sm">Six jours, quatre façons de travailler.</h2>
+    <p class="lede">Je n'ai pas tout parallélisé d'emblée. <b>Chaque régime a commencé quand le précédent coinçait.</b></p>
+    <div class="steps">
+      <div class="step">
+        <div class="n">LUNDI 24</div>
+        <div class="t">Une session, une spec</div>
+        <div class="d">Un benchmark du marché, une interview de 21 questions, puis une première version complète du proto, à partir de mes composants de patterns agentiques existants.</div>
+        <div class="flag">1 session · 13 commits</div>
+      </div>
+      <div class="step">
+        <div class="n">MARDI 25, JOURNÉE</div>
+        <div class="t">Des sessions par chantier</div>
+        <div class="d">Mes retours d'usage, un audit UX, des maquettes à valider. Chaque gros chantier part dans sa propre session. Fusion Playbook et Agents, Ideas d'Atlas, audit UX : chacun dans sa session. La première loop démarre.</div>
+        <div class="flag">Une session par sujet</div>
+      </div>
+      <div class="step">
+        <div class="n">MARDI 25, SOIR</div>
+        <div class="t">Une session par agent</div>
+        <div class="d">Une phase 0 seule pour préparer le terrain, puis six sessions en parallèle, une par agent, qui mergent elles-mêmes. La session principale leur relaie mes réponses.</div>
+        <div class="flag">99 PR en 90 minutes</div>
+      </div>
+      <div class="step">
+        <div class="n">MERCREDI → LUNDI</div>
+        <div class="t">Vague 2 et loops</div>
+        <div class="d">Sept sessions pour aller au-delà de la parité, puis deux loops qui relisent et refondent l'UI surface par surface. Lundi, l'Inbox devient une pile, une conversation à la fois.</div>
+        <div class="flag">61 PR ouvertes par les loops</div>
+      </div>
+    </div>
+    <div class="exit"><span class="lbl">Le point de bascule</span><span>Paralléliser n'a marché qu'après avoir rendu le code découpable. Pas avant.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">11</div>
+</section>
+
+<!-- === 12 — POSE-MOI TES QUESTIONS ====================================== -->
+<section class="slide" data-title="Pose-moi tes questions" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · Mes prompts</span></div>
+  <div class="canvas">
+    <div class="kicker">Mes prompts de base</div>
+    <h2 class="sm">Je ne rédige pas : je me fais <span class="hi">interviewer</span>.</h2>
+    <p class="lede">Mes messages sont courts. Ce sont les questions de Claude, et les maquettes qu'il me montre avant de construire, qui font le travail de spécification.</p>
+    <div class="panels two" style="grid-template-columns:1.1fr 1fr">
+      <div class="panel accent">
+        <header>Mes messages<span class="tag">extraits, à peine raccourcis</span></header>
+        <div class="body" style="padding:0">
+          <div class="prompt" style="border-left:0;flex:1;font-size:19px"><span class="d">24/11 14:01</span>
+<span class="q">vasy, pose moi tes questions</span>
+
+<span class="d">24/11 14:11</span>
+<span class="q">j'ai pas mal de composants déjà existants pour des
+patterns UX / UI agentiques, tu peux t'en inspirer</span>
+
+<span class="d">25/11 14:07</span>
+<span class="q">Je pense qu'il faudrait fusionner « Playbook » avec
+« Agents ». Prépare moi le prompt / sous-agent pour
+faire tout ça. Poses moi des questions au besoin
+<span class="k">comme toujours</span></span>
+
+<span class="d">25/11 10:58, à une question de Claude</span>
+<span class="q">Yes, new session</span></div>
+        </div>
+      </div>
+      <div class="panel dark">
+        <header>Ce qui en sort</header>
+        <div class="body">
+          <ul class="ul">
+            <li><b>Des questions</b>, posées avec des options et une recommandée : je clique plus que je n'écris</li>
+            <li><b>Une maquette HTML</b> à valider avant toute ligne de code (Ideas, Autonomy, Agents) : « OK, build it »</li>
+            <li><b>Un prompt pour une autre session</b>, écrit dans un fichier du repo, que je relis puis lance</li>
+            <li><b>Une nouvelle session</b> quand un chantier mérite la sienne : Claude le propose, je dis oui</li>
+          </ul>
+          <p class="foot">Le réflexe : ne jamais demander « fais X », mais « prépare X et pose-moi tes questions ».</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">12</div>
+</section>
+
+<!-- === 13 — LA SPEC EST LE PROMPT ======================================= -->
+<section class="slide" data-title="La spec est le prompt" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · La spec</span></div>
+  <div class="canvas">
+    <div class="kicker">PROMPT.md · 597 lignes</div>
+    <h2 class="sm">La spec et le prompt sont le même fichier.</h2>
+    <p class="lede">Un seul document, en français, qui suffit à reconstruire le proto de zéro avec un agent de code. <b>Il décrit ce qui existe, pas ce qu'on voudrait</b> : chaque session réécrit sa section quand elle a fini.</p>
+    <div class="panels two" style="grid-template-columns:1fr 1.05fr">
+      <div class="panel dark">
+        <header>Le début, mot pour mot<span class="tag">§0 · Ta mission</span></header>
+        <div class="body" style="padding:0">
+          <div class="prompt" style="border-left:0;flex:1;background:transparent;font-size:18.5px">Tu es product designer et ingénieur front
+senior. Tu construis <span class="k">Protopulse</span> : un prototype
+cliquable, entièrement mocké, d'une plateforme
+de gestion des réseaux sociaux agentique et
+proactive.
+
+Chaque bouton visible doit faire quelque chose,
+chaque état (vide, chargement, erreur, succès)
+doit exister. Un testeur qui clique au hasard
+ne doit jamais tomber sur un cul-de-sac ou un
+« coming soon ».
+
+<span class="v">Pas de POC.</span> La barre : un social media
+manager doit croire, pendant 45 minutes,
+qu'il utilise un vrai produit.</div>
+        </div>
+      </div>
+      <div class="panel">
+        <header>Ce qu'il contient</header>
+        <div class="body">
+          <table class="tbl compact fill" style="margin-top:0">
+            <tr><td class="k">§1</td><td><b>Ce que le test doit valider</b>, et les tâches des scénarios</td></tr>
+            <tr><td class="k">§2</td><td>Sam, Claire, la marque Fernway, ses produits et ses concurrents</td></tr>
+            <tr><td class="k">§3</td><td><b>Neuf principes produit</b> : tout s'explique, tout s'annule…</td></tr>
+            <tr><td class="k">§4</td><td>Chaque agent : actions, risque, cran par défaut, verrous</td></tr>
+            <tr><td class="k">§5–6</td><td>Chaque écran, onglet par onglet</td></tr>
+            <tr><td class="k">§13</td><td>La définition de « terminé »</td></tr>
+          </table>
+          <p class="foot">Sources : un benchmark de cinq outils agentiques et une interview produit de 21 questions, le 24/11.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">13</div>
+</section>
+
+<!-- === 14 — LE DÉCOUPAGE ================================================ -->
+<section class="slide" data-title="Le découpage en sessions" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · Le découpage</span></div>
+  <div class="canvas">
+    <div class="kicker">Le découpage</div>
+    <h2 class="sm">Une session par agent, comme une équipe.</h2>
+    <p class="lede">Chaque session a son worktree (sa copie du repo), son port de dev et son préfixe de branche. <b>Elles travaillent en même temps sur le même <span class="tk">main</span></b>, et mergent elles-mêmes.</p>
+    <div class="org">
+      <div class="node dark"><div class="t">Session principale</div><div class="d">écrit les prompts · relaie mes réponses aux autres sessions</div></div>
+      <div class="vl"></div>
+      <div class="node accent"><div class="t">Phase 0, seule</div><div class="d">rend le code extensible par agent · pose la CI de PR</div></div>
+      <div class="vl"></div>
+      <div class="fan">
+        <div class="node" style="border-top-color:var(--a-nova)"><div class="t">Nova</div><div class="d">Inbox<br>:5181 · nova-*</div></div>
+        <div class="node" style="border-top-color:var(--a-atlas)"><div class="t">Atlas</div><div class="d">Publishing<br>:5182 · atlas-*</div></div>
+        <div class="node" style="border-top-color:var(--a-iris)"><div class="t">Iris</div><div class="d">Insights<br>:5183 · iris-*</div></div>
+        <div class="node" style="border-top-color:var(--a-echo)"><div class="t">Echo</div><div class="d">Listening<br>:5184 · echo-*</div></div>
+        <div class="node" style="border-top-color:var(--a-sage)"><div class="t">Sage</div><div class="d">Strategy<br>:5185 · sage-*</div></div>
+        <div class="node" style="border-top-color:var(--a-juno)"><div class="t">Juno</div><div class="d">Video<br>:5186 · juno-*</div></div>
+      </div>
+      <div class="vl"></div>
+      <div class="node dark"><div class="t">main → tests → GitHub Pages</div><div class="d">chaque merge est en ligne quelques minutes après</div></div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">14</div>
+</section>
+
+<!-- === 15 — PHASE 0 ===================================================== -->
+<section class="slide" data-title="Phase 0" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · La phase 0</span></div>
+  <div class="canvas">
+    <div class="kicker">Avant de paralléliser</div>
+    <h2 class="sm">Six sessions sur les mêmes fichiers, c'est six sessions qui se battent.</h2>
+    <p class="lede">Au départ, chaque nouvelle capacité d'agent touchait les mêmes fichiers centraux. La phase 0, lancée seule, a donné à chaque agent <b>un module à lui</b>, où il branche tout sans toucher au cœur. Puis on a écrit qui possède quoi.</p>
+    <div class="panels three">
+      <div class="panel good">
+        <header>À toi</header>
+        <div class="body">
+          <ul class="ul tight">
+            <li>Ton dossier <span class="tk">src/features/&lt;agent&gt;</span></li>
+            <li><b>Ton registre</b> <span class="tk">agent.tsx</span> : tes événements, tes réponses dans ⌘K, ton rendu sur le Desk, tes onglets de profil</li>
+            <li>Tes données, ta section de la spec, ton backlog, ton journal</li>
+          </ul>
+          <p class="foot">Tu y fais ce que tu veux.</p>
+        </div>
+      </div>
+      <div class="panel accent">
+        <header>Partagé</header>
+        <div class="body">
+          <ul class="ul tight">
+            <li>Le cœur, les composants, les tokens, le Desk</li>
+            <li><b>Touche minimale</b> : une petite PR à part, mergée tout de suite</li>
+            <li>On étend (un champ optionnel, une variante), on ne renomme jamais</li>
+          </ul>
+          <p class="foot">Ajouter en fin de liste, jamais au milieu.</p>
+        </div>
+      </div>
+      <div class="panel bad">
+        <header>Chez un autre agent</header>
+        <div class="body">
+          <ul class="ul tight">
+            <li>Tu n'y écris pas</li>
+            <li>Tu lis son état et <b>ses contrats</b></li>
+            <li>Besoin d'autre chose ? Une demande écrite, et en attendant une version dégradée propre, <b>jamais un bouton mort</b></li>
+          </ul>
+          <p class="foot">C'est la slide 18.</p>
+        </div>
+      </div>
+    </div>
+    <div class="rule-strip"><span class="lbl">Le résultat</span><span>Le soir même, les six sessions ont ouvert 99 PR en 90 minutes, chacune dans son dossier.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">15</div>
+</section>
+
+<!-- === 16 — LE TRONC COMMUN ============================================= -->
+<section class="slide" data-title="Le tronc commun" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · Le tronc commun</span></div>
+  <div class="canvas">
+    <div class="kicker">_common.md, lu par les six sessions</div>
+    <h2 class="sm">Un prompt commun, un prompt par agent.</h2>
+    <p class="lede">Le commun fixe la méthode, le circuit Git et les décisions à ne pas rediscuter. Le prompt de l'agent ne donne que son périmètre. Au cœur du commun, <b>sept questions</b> : une capacité sans réponse à l'une d'elles n'est pas finie.</p>
+    <div class="claims fill compact">
+      <div class="claim"><span class="n">01</span><div class="cb"><h3>Que fait l'agent seul ?</h3><p>Quelle action le porte, à quel cran par défaut, verrouillée ou non.</p></div></div>
+      <div class="claim"><span class="n">02</span><div class="cb"><h3>Le cran change-t-il vraiment le comportement ?</h3><p>Passer en Act fait l'action, pas seulement disparaître la carte.</p></div></div>
+      <div class="claim"><span class="n">03</span><div class="cb"><h3>Que remonte-t-il, et où ?</h3><p>Carte du Desk, lot, groupe Needs you. Toujours avec la raison.</p></div></div>
+      <div class="claim"><span class="n">04</span><div class="cb"><h3>Comment s'explique-t-il ?</h3><p>Pourquoi, règle appliquée, confiance, sources chiffrées.</p></div></div>
+      <div class="claim"><span class="n">05</span><div class="cb"><h3>Comment ça s'annule ?</h3><p>Un Undo qui restaure vraiment l'état. Sinon, on le dit avant.</p></div></div>
+      <div class="claim"><span class="n">06</span><div class="cb"><h3>Comment on le lui demande ?</h3><p>Une phrase dans ⌘K ou le Chat, avec les mêmes chiffres qu'à l'écran.</p></div></div>
+      <div class="claim"><span class="n">07</span><div class="cb"><h3>Comment le testeur le provoque ?</h3><p>Un événement déclenchable depuis le panneau modérateur (⇧D).</p></div></div>
+      <div class="claim"><span class="n">+</span><div class="cb"><h3>Un garde-fou affiché est appliqué</h3><p>Un plafond, une heure, un quota : s'il est à l'écran, il est dans le code.</p></div></div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">16</div>
+</section>
+
+<!-- === 17 — LE PITCH ==================================================== -->
+<section class="slide" data-title="Rien sans mon Go" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · Les échanges</span></div>
+  <div class="canvas">
+    <div class="kicker">Où je garde la main</div>
+    <h2 class="sm">Aucune feature n'est construite sans mon <span class="hi">Go</span>.</h2>
+    <p class="lede">Les sessions corrigent seules les bugs listés. Pour toute nouvelle feature, elles s'arrêtent et me la pitchent, <b>une par une</b>, dans un écran. Je réponds en un clic.</p>
+    <div class="panels two">
+      <div class="panel">
+        <header>Le pitch, imposé par le prompt</header>
+        <div class="body">
+          <ul class="ul tight">
+            <li><b>Le problème</b>, avec la preuve (fichier, ligne ou capture)</li>
+            <li><b>La référence marché</b> : qui le fait, et comment</li>
+            <li><b>Notre carte</b> : en quoi on fait mieux qu'elle</li>
+            <li><b>La version agentique</b> : ce que l'agent fait seul, à quel cran</li>
+            <li><b>Ce que verra le testeur</b>, avec une esquisse ou une capture</li>
+            <li><b>La taille</b>, et ce que ça touche chez les autres</li>
+          </ul>
+        </div>
+      </div>
+      <div class="panel dark">
+        <header>Mes quatre réponses</header>
+        <div class="body">
+          <ul class="ul tight">
+            <li><b>Go</b>, tel que pitché</li>
+            <li><b>Go, plus simple</b>, la version réduite qu'elle propose</li>
+            <li><b>Later</b>, la ligne reste au backlog</li>
+            <li><b>Drop</b>, avec ma raison. Un Drop ne revient jamais</li>
+          </ul>
+          <p class="foot">Tout le reste, la session le tranche seule et l'écrit dans son journal : date, choisi, écarté, pourquoi.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">17</div>
+</section>
+
+<!-- === 18 — LES AGENTS SE PARLENT ======================================= -->
+<section class="slide" data-title="Les sessions se parlent" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · Les échanges</span></div>
+  <div class="canvas">
+    <div class="kicker">Les relais</div>
+    <h2 class="sm">Les sessions se font des demandes, comme une équipe.</h2>
+    <p class="lede">Quand Sage a besoin d'une chose qui appartient à Atlas, elle ne touche pas au code d'Atlas : <b>elle lui écrit</b>. Un fichier de demande par sujet dans le repo, et un message direct à la session.</p>
+    <div class="panels two" style="grid-template-columns:1.25fr 1fr">
+      <div class="panel dark">
+        <header>Entre sessions, le 25/11<span class="tag">messages réels, abrégés</span></header>
+        <div class="body" style="padding:0">
+          <div class="prompt sm" style="border-left:0;flex:1;background:transparent">Sage needs Atlas's entry action for campaign
+posts: an approved campaign must put ALL its
+posts in the calendar. Undo must take them
+back out.
+
+<span class="c">Proposed contract, from publishing/slice.ts:</span>
+<span class="v">receivePosts</span>(s, posts, from): State
+
+<span class="c">── Phase 0 → les six sessions, même soir ──</span>
+New on main (PR #91): the ⇧D panel has a
+"Hard to see" list that each agent fills.
+<span class="k">The rule from now on:</span> every capability a
+tester won't stumble on gets a trigger.</div>
+        </div>
+      </div>
+      <div class="panel">
+        <header>Une donnée, un propriétaire</header>
+        <div class="body">
+          <table class="tbl compact fill" style="margin-top:0">
+            <tr><td><b>Posts, calendrier</b></td><td class="k">Atlas</td></tr>
+            <tr><td><b>Piliers, campagnes</b></td><td class="k">Sage</td></tr>
+            <tr><td><b>Tous les chiffres</b></td><td class="k">Iris</td></tr>
+            <tr><td><b>Conversations, contacts</b></td><td class="k">Nova</td></tr>
+            <tr><td><b>Mentions, concurrents</b></td><td class="k">Echo</td></tr>
+            <tr><td><b>Clips</b></td><td class="k">Juno</td></tr>
+          </table>
+          <p class="foot">Les autres lisent, jamais n'écrivent.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">18</div>
+</section>
+
+<!-- === 19 — VAGUE 2 ===================================================== -->
+<section class="slide" data-title="Vague 2" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · La vague 2</span></div>
+  <div class="canvas">
+    <div class="kicker">Après la parité</div>
+    <h2 class="sm">Vague 2 : faire ce que le marché ne fait pas encore.</h2>
+    <p class="lede">La vague 1 visait la parité avec Agorapulse, module par module. La vague 2 relance sept sessions, dont une nouvelle, <b>Trust</b>, transverse aux six agents. Le premier catalogue d'idées a été recalé.</p>
+    <div class="panels two">
+      <div class="panel bad">
+        <header>Le premier catalogue</header>
+        <div class="body">
+          <p>Des chaînes de plusieurs agents, des concepts abstraits, des pitchs qu'il fallait lire deux fois.</p>
+          <p>Mon retour : <b>« extrêmement capillotractées… ultra compliqué ne serait-ce qu'à comprendre »</b>.</p>
+          <p>Les mots désormais bannis des pitchs :</p>
+          <ul class="ul no tight">
+            <li>« shadow », « trust metric »</li>
+            <li>« hypothèse », « punching weight »</li>
+          </ul>
+          <p class="foot">Recalé le 26/11, au premier passage.</p>
+        </div>
+      </div>
+      <div class="panel good">
+        <header>La règle n°1, ajoutée le jour même</header>
+        <div class="body">
+          <p>Un SMM comprend le pitch <b>en cinq secondes</b> : une phrase, des mots simples, un exemple Fernway, un seul agent. Ce qui en est sorti :</p>
+          <ul class="ul yes tight">
+            <li>Nova : un lien produit dans le DM</li>
+            <li>Atlas : dix minutes pour arrêter un post, et tout mettre en pause</li>
+            <li>Juno : recouper un clip qui a fait moins bien que d'habitude</li>
+            <li>Atlas : essayer deux versions d'un post, et nommer la gagnante</li>
+            <li>Nova : ne pas répondre à tout</li>
+          </ul>
+          <p class="foot">Le format : « l'agent fait X, vous voyez Y ».</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">19</div>
+</section>
+
+<!-- === 20 — UNE LOOP ==================================================== -->
+<section class="slide" data-title="Une loop, c'est quoi" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · <b>Les loops</b></span></div>
+  <div class="canvas">
+    <div class="kicker">/loop + un fichier de consignes</div>
+    <h2 class="sm">Une loop relit chaque merge, toutes les cinq minutes.</h2>
+    <p class="lede">Un fichier Markdown dans <span class="tk">.claude/loops/</span>, relancé par la commande <span class="tk">/loop</span>. À chaque tour, la session repart du fichier : <b>la consigne est stable, le travail change</b>. Le premier réglage, c'était moi : <span class="tk">20min c'est trop long, toutes les 5min</span>.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="n">01 · DÉTECTER</div>
+        <div class="t">Qu'est-ce qui a été mergé ?</div>
+        <div class="d">Les commits depuis le dernier tour, sauf les siens. Rien de nouveau dans l'UI : il se rendort.</div>
+        <div class="flag">git log depuis le dernier SHA relu</div>
+      </div>
+      <div class="step">
+        <div class="n">02 · RELIRE</div>
+        <div class="t">Deux lentilles, des preuves</div>
+        <div class="d">Un audit d'interface et une revue d'heuristiques UX, sur l'écran rendu en vrai. Une finding = une règle, une capture, un fix.</div>
+        <div class="flag">/improve-ui · /ux-heuristics</div>
+      </div>
+      <div class="step">
+        <div class="n">03 · VÉRIFIER</div>
+        <div class="t">Tous les onglets, trois tailles</div>
+        <div class="d">Tests et build verts, puis le navigateur à 375, 1000 et 1440 px, clair et sombre. Rien qui dépasse, aucun texte coupé.</div>
+        <div class="flag">captures avant / après</div>
+      </div>
+      <div class="step">
+        <div class="n">04 · LIVRER</div>
+        <div class="t">PR, puis merge seule</div>
+        <div class="d">Elle re-merge main dans sa branche, relance tout, puis merge. Une refonte d'écran entier part en draft, pour moi.</div>
+        <div class="flag">une PR par tour, jamais plus</div>
+      </div>
+    </div>
+    <div class="exit"><span class="lbl">Pourquoi ça tient</span><span>Elle ne merge que ce qu'elle a vu marcher dans un vrai navigateur. Sinon : PR en draft, et une notification.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">20</div>
+</section>
+
+<!-- === 21 — DEUX LOOPS ================================================== -->
+<section class="slide" data-title="Deux loops" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · Les loops</span></div>
+  <div class="canvas">
+    <div class="kicker">Deux loops, deux missions</div>
+    <h2 class="sm">L'une polit ce qui arrive, l'autre refond ce qui existe.</h2>
+    <div class="panels two">
+      <div class="panel">
+        <header>UI next level<span class="tag">toutes les 5 min · 48 PR</span></header>
+        <div class="body">
+          <p>Relit <b>chaque merge des autres sessions</b> et le remonte au niveau : hiérarchie, états vides, cohérence avec le reste du produit.</p>
+          <ul class="ul tight">
+            <li>Corrige à la racine, dans le composant partagé, pas écran par écran</li>
+            <li>Au plus un « moment » de delight par passe, s'il aide à comprendre</li>
+            <li>Les références qui font foi, dans l'ordre : la spec, la matrice de cohérence, mes règles UI, les tokens</li>
+            <li>Une refonte d'écran entier part en draft : celle-là, je la relis</li>
+          </ul>
+          <p class="foot">Exemple : « Inbox : les noms coupés sans points de suspension », trouvé et corrigé seul.</p>
+        </div>
+      </div>
+      <div class="panel dark">
+        <header>UI refactor<span class="tag">toutes les 10 min · 13 PR</span></header>
+        <div class="body">
+          <p>Prend <b>une surface par tour</b>, la mesure en clics sur les objectifs réels de Sam, et la restructure. Cinq questions :</p>
+          <ul class="ul tight">
+            <li>Combien de métiers cet écran sert-il ?</li>
+            <li>Qu'est-ce qui est rare et prend de la place ?</li>
+            <li>Qu'est-ce qui casse avec dix fois plus de données ?</li>
+            <li>Le même objet a-t-il plusieurs représentations ?</li>
+            <li>Panneau, modale, page ou onglet ?</li>
+          </ul>
+          <p class="foot">Exemple : « une seule liste de posts publiés, une seule fiche de post ».</p>
+        </div>
+      </div>
+    </div>
+    <div class="rule-strip"><span class="lbl">Leur mémoire</span><span>Un registre dans le repo : chaque surface, son score, ses chemins avant / après. Et un fichier-drapeau met l'une en pause quand l'autre tourne.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">21</div>
+</section>
+
+<!-- === 22 — CHAQUE RETOUR DEVIENT UNE RÈGLE ============================= -->
+<section class="slide" data-title="Chaque retour devient une règle" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · Les règles</span></div>
+  <div class="canvas">
+    <div class="kicker">Le geste qui fait tenir l'ensemble</div>
+    <h2 class="sm">Je ne répète jamais un retour : il devient une règle écrite.</h2>
+    <p class="lede">Une remarque dite une fois dans une session est écrite dans le fichier que <b>toutes les sessions suivantes</b> relisent : la spec, le prompt d'une loop, ou la mémoire de Claude.</p>
+    <table class="tbl fill">
+      <tr><th style="width:40%">Ce que j'ai dit</th><th style="width:25%">Où c'est écrit</th><th>Ce qui change depuis</th></tr>
+      <tr><td><span class="q">« quand je vais dans l'inbox, je ne vois pas directement ce sur quoi je devrais agir »</span></td><td class="k">PROMPT.md §3.9</td><td>Chaque département s'ouvre sur ce qui attend Sam</td></tr>
+      <tr><td><span class="q">« n'hésite pas à redesign des bouts s'ils ne sont pas bons, ne te contente pas de détails peu visibles »</span></td><td class="k">ui-next-level.md §3 + mémoire</td><td>Au moins une amélioration visible par passe</td></tr>
+      <tr><td><span class="q">« merge les PR de UI Next Level quand tu les finis »</span></td><td class="k">ui-next-level.md §6 + mémoire</td><td>La loop merge seule, tests et navigateur verts</td></tr>
+      <tr><td>Deux bugs d'affichage trouvés à la main le 25/11, dans Queues et Insights</td><td class="k">ui-next-level.md §5</td><td>Balayage de tous les onglets, à trois tailles, à chaque tour</td></tr>
+      <tr><td><span class="q">« extrêmement capillotractées »</span></td><td class="k">market-ideas.md + mémoire</td><td>Un pitch se comprend en cinq secondes</td></tr>
+    </table>
+    <div class="exit"><span class="lbl">Le test</span><span>Si je dois redire quelque chose, c'est que je ne l'ai pas écrit au bon endroit.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">22</div>
+</section>
+
+<!-- === 23 — SECTION III ================================================= -->
+<section class="slide divider" data-title="III · Ce que j'en retiens" data-sec="Partie III">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Partie III</span></div>
+  <div class="canvas">
+    <div class="num">PARTIE III</div>
+    <h2>Ce que<br>j'en retiens</h2>
+    <p class="lede">Ce qui a cassé, ce que mon travail est devenu, et la version courte de la méthode, <b>pour la refaire sur votre sujet</b>.</p>
+    <div class="meta">
+      <div><b>Les pièges</b>Six, tous rencontrés,<br>tous transformés en règle</div>
+      <div><b>Mon rôle</b>Moins faire,<br>plus trancher</div>
+      <div><b>La méthode</b>Quatre étapes,<br>les deux premières suffisent</div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">23</div>
+</section>
+
+<!-- === 24 — LES PIÈGES ================================================== -->
+<section class="slide" data-title="Les pièges" data-sec="III · Ce que j'en retiens">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · Les pièges</span></div>
+  <div class="canvas">
+    <div class="kicker">Rencontrés en vrai</div>
+    <h2 class="sm">Six pièges, et la règle qui les a fermés.</h2>
+    <div class="claims fill">
+      <div class="claim"><span class="n">01</span><div class="cb"><h3>Deux PR vertes cassent main ensemble</h3><p>Les PR 37 et 50 passaient chacune. Ensemble, non. <b>Règle :</b> re-merger main dans la branche et tout relancer juste avant de merger.</p></div></div>
+      <div class="claim"><span class="n">02</span><div class="cb"><h3>Paralléliser trop tôt</h3><p>Six sessions sur les mêmes fichiers centraux, c'est des conflits en continu. <b>Règle :</b> une phase 0 seule, puis qui possède quoi.</p></div></div>
+      <div class="claim"><span class="n">03</span><div class="cb"><h3>Une loop trop prudente</h3><p>Trois tours de suite, rien que des corrections invisibles. <b>Règle :</b> lui dire explicitement d'oser une refonte, preuves à l'appui.</p></div></div>
+      <div class="claim"><span class="n">04</span><div class="cb"><h3>Des idées trop malines</h3><p>Brillantes sur le papier, incompréhensibles pour un SMM. <b>Règle :</b> cinq secondes, une phrase, un exemple.</p></div></div>
+      <div class="claim"><span class="n">05</span><div class="cb"><h3>Ce que le testeur ne trouve pas n'existe pas</h3><p>Une capacité cachée ne sert à rien en test. <b>Règle :</b> chaque agent expose ses déclencheurs dans le panneau modérateur.</p></div></div>
+      <div class="claim"><span class="n">06</span><div class="cb"><h3>Un onglet vide ne prouve rien</h3><p>Le texte coupé de l'Inbox ne se voyait qu'avec des données. <b>Règle :</b> remplir d'abord, puis tout balayer à trois tailles.</p></div></div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">24</div>
+</section>
+
+<!-- === 25 — MON RÔLE ==================================================== -->
+<section class="slide" data-title="Mon rôle a changé" data-sec="III · Ce que j'en retiens">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · Mon rôle</span></div>
+  <div class="canvas">
+    <div class="kicker">Ce que mon travail est devenu</div>
+    <h2 class="sm">Moins faire. Plus <span class="hi">trancher</span>.</h2>
+    <p class="lede">Quelques heures par jour ont suffi, parce que le temps de fabrication n'était plus le mien. <b>Le mien est passé à décider, et à écrire ce que j'ai décidé.</b></p>
+    <div class="panels two">
+      <div class="panel">
+        <header>Avant</header>
+        <div class="body">
+          <ul class="ul no">
+            <li>J'écris une spec que peu de gens lisent jusqu'au bout</li>
+            <li>Je dessine les écrans, puis je les redessine</li>
+            <li>Je répète le même retour à chaque revue</li>
+            <li>J'attends un sprint pour voir un parcours cliquable</li>
+            <li>Je découvre les états vides et les cas limites en recette</li>
+          </ul>
+        </div>
+      </div>
+      <div class="panel dark">
+        <header>Sur Protopulse</header>
+        <div class="body">
+          <ul class="ul">
+            <li><b>Je réponds à des questions</b> : la spec s'écrit à partir de mes réponses</li>
+            <li><b>Je tranche des pitchs</b> : Go, plus simple, Later, Drop</li>
+            <li><b>Je relis des captures</b> avant / après, pas du code</li>
+            <li><b>J'écris un retour une fois</b>, et il s'applique partout ensuite</li>
+            <li><b>Je clique dans le proto en ligne</b>, quelques minutes après chaque merge</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="exit"><span class="lbl">Ce qui ne change pas</span><span>Le jugement produit. Les agents construisent vite, ils ne savent pas ce qui mérite d'exister.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">25</div>
+</section>
+
+<!-- === 26 — LA MÉTHODE ================================================== -->
+<section class="slide" data-title="La méthode, en quatre étapes" data-sec="III · Ce que j'en retiens">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · <b>La méthode</b></span></div>
+  <div class="canvas">
+    <div class="kicker">Pour la refaire sur votre sujet</div>
+    <h2 class="sm">Quatre étapes. Commencez par les deux premières.</h2>
+    <p class="lede">Chaque étape ne vaut que si la précédente tient. <b>Les étapes 3 et 4 ne servent que quand le projet grossit</b> : un proto de test utilisateur s'arrête souvent à la 2.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="n">01</div>
+        <div class="t">Se faire interviewer</div>
+        <div class="d">« Voilà le sujet, pose-moi tes questions. » Les réponses deviennent une spec qui sert de prompt : mission, ce que le test valide, personas, principes.</div>
+        <div class="flag">Sur Protopulse :<br>un quart d'heure de questions.</div>
+      </div>
+      <div class="step">
+        <div class="n">02</div>
+        <div class="t">Une v1 dans une session</div>
+        <div class="d">Le proto complet, mocké, sans cul-de-sac. On clique dedans, on fait ses retours, on demande une maquette avant chaque gros changement.</div>
+        <div class="flag">Sur Protopulse : premier<br>commit deux heures après.</div>
+      </div>
+      <div class="step">
+        <div class="n">03</div>
+        <div class="t">Découper quand ça coince</div>
+        <div class="d">Rendre le code extensible d'abord, puis une session par périmètre, avec un prompt commun et un prompt par session. Elles pitchent, vous tranchez.</div>
+        <div class="flag">Quand une session<br>ne suffit plus.</div>
+      </div>
+      <div class="step">
+        <div class="n">04</div>
+        <div class="t">Mettre la relecture en loop</div>
+        <div class="d">Un fichier de consignes, une loop qui relit, vérifie et livre. Chaque retour que vous faites part dans ce fichier.</div>
+        <div class="flag">Quand vous vous<br>répétez.</div>
+      </div>
+    </div>
+    <div class="rule-strip"><span class="lbl">Le seul réflexe</span><span>Ne demandez pas « fais X ». Demandez « prépare X, et pose-moi tes questions ».</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">26</div>
+</section>
+
+<!-- === 27 — QUESTIONS =================================================== -->
+<section class="slide divider" data-title="Questions" data-sec="Fin">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Fin</span></div>
+  <div class="canvas">
+    <div class="num">MERCI</div>
+    <h2>Questions</h2>
+    <p class="lede">Le plus parlant reste d'ouvrir le proto et de cliquer. <b>Shift + D</b> ouvre le panneau modérateur : il déclenche n'importe quel événement des agents.</p>
+    <div class="meta">
+      <div><b>Le proto</b>mbousendorfer.github.io<br>/protopulse</div>
+      <div><b>La spec</b>PROMPT.md, à la racine<br>du repo protopulse</div>
+      <div><b>Les prompts</b>design-plans/agent-depth<br>et .claude/loops</div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">27</div>
+</section>
+
+</div><!-- /.stage -->
+</div><!-- /.viewport -->
+
+<div class="overview" id="overview">
+  <h4>Plan — cliquer pour aller à la slide · O pour fermer</h4>
+  <div class="ov-grid" id="ovGrid"></div>
+</div>
+
+<div class="hint" id="hint">← → naviguer · O plan · F plein écran · E éditer · un chiffre pour sauter</div>
+
+<script>
+/* ==========================================================================
+   === 1. SCÈNE : mise à l'échelle uniforme ===============================
+   La scène fait toujours 1920×1080. On la met à l'échelle en entier, ce qui
+   garantit qu'aucune slide ne se reflowe — y compris sur un téléphone.
+   ========================================================================== */
+const stage=document.getElementById('stage');
+function fit(){
+  const s=Math.min(innerWidth/1920,innerHeight/1080);
+  stage.style.transform=`translate(-50%,-50%) scale(${s})`;
+}
+addEventListener('resize',fit);fit();
+
+/* ==========================================================================
+   === 2. NAVIGATION ======================================================
+   ========================================================================== */
+const slides=[...document.querySelectorAll('.slide')];
+const total=slides.length;
+let cur=0;
+
+/* la pagination est dérivée de l'ordre des slides : insérer une slide
+   ne demande aucune renumérotation manuelle */
+slides.forEach((s,i)=>{
+  const f=s.querySelector('.folio');
+  if(f) f.textContent=String(i+1).padStart(2,'0');
+});
+
+function go(i,push){
+  i=Math.max(0,Math.min(total-1,i));
+  if(i===cur && push!==true){paint();return;}
+  slides[cur].classList.remove('active');
+  cur=i;
+  /* on relance les animations d'entrée en forçant un reflow */
+  const s=slides[cur];
+  s.classList.add('active');
+  void s.offsetWidth;
+  paint();
+  if(location.hash!=='#'+(cur+1)) history.replaceState(null,'','#'+(cur+1));
+}
+function paint(){
+  slides.forEach(s=>{
+    const bar=s.querySelector('.progress i');
+    if(bar) bar.style.width='0%';
+  });
+  const bar=slides[cur].querySelector('.progress i');
+  if(bar) bar.style.width=(((cur+1)/total)*100).toFixed(2)+'%';
+  [...document.querySelectorAll('.ov-item')].forEach((el,i)=>el.classList.toggle('cur',i===cur));
+}
+const next=()=>go(cur+1), prev=()=>go(cur-1);
+
+let buffer='',bt;
+addEventListener('keydown',e=>{
+  if(document.body.classList.contains('editing')){
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveFile();}
+    if(e.key==='Escape'||(e.key.toLowerCase()==='e'&&!e.target.isContentEditable)) toggleEdit(false);
+    return;
+  }
+  const k=e.key.toLowerCase();
+  if(['arrowright',' ','pagedown','n'].includes(k)){e.preventDefault();next();}
+  else if(['arrowleft','pageup','p'].includes(k)){e.preventDefault();prev();}
+  else if(k==='home'){go(0);}
+  else if(k==='end'){go(total-1);}
+  else if(k==='o'){toggleOverview();}
+  else if(k==='escape'){document.getElementById('overview').classList.remove('on');}
+  else if(k==='e'){toggleEdit(true);}
+  else if(k==='f'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  else if(/^[0-9]$/.test(k)){buffer+=k;clearTimeout(bt);bt=setTimeout(()=>{const n=parseInt(buffer,10);if(n>=1&&n<=total)go(n-1);buffer='';},600);}
+});
+
+/* clic / tap : moitié droite = suivant, moitié gauche = précédent */
+document.querySelector('.viewport').addEventListener('click',e=>{
+  if(document.body.classList.contains('editing')) return;
+  if(e.target.closest('[data-go]')) return;
+  (e.clientX>innerWidth*.5?next:prev)();
+});
+document.querySelectorAll('[data-go]').forEach(a=>{
+  a.addEventListener('click',e=>{e.stopPropagation();go(parseInt(a.dataset.go,10)-1);});
+});
+
+/* swipe tactile */
+let tx=0,ty=0;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)) (dx<0?next:prev)();
+},{passive:true});
+
+/* ==========================================================================
+   === 3. MODE PLAN =======================================================
+   ========================================================================== */
+const ov=document.getElementById('overview');
+document.getElementById('ovGrid').innerHTML=slides.map((s,i)=>
+  `<div class="ov-item" data-i="${i}"><div class="n">${String(i+1).padStart(2,'0')}${s.dataset.sec?' · '+s.dataset.sec:''}</div><div class="t">${s.dataset.title||''}</div></div>`
+).join('');
+document.querySelectorAll('.ov-item').forEach(el=>{
+  el.addEventListener('click',()=>{go(parseInt(el.dataset.i,10));ov.classList.remove('on');});
+});
+function toggleOverview(){ov.classList.toggle('on');}
+
+/* ==========================================================================
+   === 4. ÉDITION EN LIGNE ================================================
+   Corriger une formulation en séance sans rouvrir l'éditeur.
+   ========================================================================== */
+const EDITABLE='h1,h2,h3,.lede,.cb p,.panel .body p,.ul li,.step .t,.step .d,.step .flag,'+
+  '.kicker,.exit span,.rule-strip span,.tbl td,.meta div,'+
+  '.cover .sub,.cover .desc,.mod .t,.mod .d';
+function toggleEdit(on){
+  const active=document.body.classList.contains('editing');
+  const want=(on===undefined)?!active:on;
+  document.body.classList.toggle('editing',want);
+  document.querySelectorAll(EDITABLE).forEach(el=>{
+    if(want) el.setAttribute('contenteditable','true'); else el.removeAttribute('contenteditable');
+  });
+  document.getElementById('hint').classList.toggle('hide',want);
+}
+function saveFile(){
+  document.querySelectorAll('[contenteditable]').forEach(el=>el.removeAttribute('contenteditable'));
+  document.body.classList.remove('editing');
+  const html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download='protopulse-construit-par-des-agents.html';a.click();
+  setTimeout(()=>toggleEdit(true),80);
+}
+
+/* ==========================================================================
+   === 5. DÉMARRAGE =======================================================
+   ========================================================================== */
+const start=parseInt((location.hash||'').replace('#',''),10);
+if(start>=1&&start<=total){slides[0].classList.remove('active');cur=start-1;slides[cur].classList.add('active');}
+paint();
+setTimeout(()=>document.getElementById('hint').classList.add('hide'),5200);
+addEventListener('mousemove',()=>{
+  const h=document.getElementById('hint');
+  if(document.body.classList.contains('editing')) return;
+  h.classList.remove('hide');clearTimeout(h._t);
+  h._t=setTimeout(()=>h.classList.add('hide'),3000);
+});
+</script>
+</body>
+</html>

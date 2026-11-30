@@ -1,0 +1,8 @@
+{
+  "title": "Construit par des agents",
+  "subtitle": "Comment Protopulse est sorti en six jours avec Claude Code",
+  "description": "La spec qui sert de prompt, une session par agent, des pitchs à trancher, des loops qui relisent et mergent seules, et les pièges rencontrés en route.",
+  "date": "2026-12-04",
+  "tags": ["Claude", "Agents", "Product"],
+  "accent": "#FF6726"
+}

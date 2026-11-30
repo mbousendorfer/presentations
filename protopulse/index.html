@@ -422,6 +422,9 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
 .step .d{font-size:20px}
 .showcase .txt .ul li{font-size:20px}
 .prompt.sm{font-size:18px}
+.steps.five{grid-template-columns:repeat(5,1fr)}
+.steps.five .step{padding-right:24px}.steps.five .step:not(:first-child){padding-left:24px}
+.steps.five .step .t{font-size:26px}.steps.five .step .d{font-size:18px}
 /* une chute posée sous des panneaux garde son souffle */
 .panels + .exit,.panels + .rule-strip{margin-top:26px}
 
@@ -444,12 +447,13 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
   <div class="cover">
     <div class="kicker">Protopulse · Claude Code</div>
     <h1>Construit par<br><span class="hi">des agents</span></h1>
-    <p class="sub">Un prototype agentique de 34 000 lignes, sorti en six jours. Comment je l'ai fait, et ce que ça change pour un PM.</p>
-    <p class="desc">Le découpage en sessions, les prompts qui écrivent des prompts, les loops qui relisent et mergent seules, et les pièges rencontrés en route.</p>
-    <div class="modules">
+    <p class="sub">Un prototype agentique de 34 000 lignes et son lancement, en une semaine. Comment je l'ai fait, et ce que ça change pour un PM.</p>
+    <p class="desc">Le découpage en sessions, les prompts qui écrivent des prompts, les loops qui relisent et mergent seules, les workflows qui produisent un go-to-market, et les pièges rencontrés en route.</p>
+    <div class="modules" style="grid-template-columns:repeat(4,1fr)">
       <div class="mod"><div class="n">PARTIE I</div><div class="t">Ce qu'on a construit</div><div class="d">Six agents, un Desk,<br>une autonomie qui se règle</div></div>
       <div class="mod"><div class="n">PARTIE II</div><div class="t">Comment c'est construit</div><div class="d">La spec, le découpage,<br>les loops</div></div>
-      <div class="mod"><div class="n">PARTIE III</div><div class="t">Ce que j'en retiens</div><div class="d">Les pièges, mon rôle,<br>et comment le refaire</div></div>
+      <div class="mod"><div class="n">PARTIE III</div><div class="t">Le lancement</div><div class="d">Site, campagne, films,<br>brandbook, en un jour</div></div>
+      <div class="mod"><div class="n">PARTIE IV</div><div class="t">Ce que j'en retiens</div><div class="d">Les pièges, mon rôle,<br>et comment le refaire</div></div>
     </div>
   </div>
   <div class="progress"><i></i></div><div class="folio">01</div>
@@ -461,13 +465,13 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
   <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Le point de départ</span></div>
   <div class="canvas">
     <div class="kicker">Du 24 au 30 novembre</div>
-    <h2>Six jours, quelques heures par jour.</h2>
+    <h2>Sept jours, quelques heures par jour.</h2>
     <p class="lede">Tout est dans le repo <span class="tk">protopulse</span> : les commits, les PR, les prompts. <b>Ces chiffres sont comptés, pas estimés.</b></p>
     <div class="stats">
-      <div class="stat"><div class="v">6<small>jours</small></div><div class="l">Du premier commit au deck</div><div class="s">24 → 30 nov.</div></div>
-      <div class="stat hot"><div class="v">196</div><div class="l">Pull requests</div><div class="s">192 mergées</div></div>
-      <div class="stat"><div class="v">515</div><div class="l">Commits</div><div class="s">411 le seul 25 nov.</div></div>
-      <div class="stat"><div class="v">39</div><div class="l">Sessions Claude Code</div><div class="s">dont 26 dans leur worktree</div></div>
+      <div class="stat"><div class="v">7<small>jours</small></div><div class="l">Du premier commit au lancement</div><div class="s">24 → 30 nov.</div></div>
+      <div class="stat hot"><div class="v">201</div><div class="l">Pull requests</div><div class="s">196 mergées</div></div>
+      <div class="stat"><div class="v">521</div><div class="l">Commits</div><div class="s">411 le seul 25 nov.</div></div>
+      <div class="stat"><div class="v">42</div><div class="l">Sessions Claude Code</div><div class="s">+ 33 agents dans 4 workflows</div></div>
       <div class="stat hot"><div class="v">99</div><div class="l">PR ouvertes en 90 min</div><div class="s">le 25 nov., 18:00 → 19:30</div></div>
       <div class="stat"><div class="v">61</div><div class="l">PR ouvertes par deux loops</div><div class="s">48 UI next level · 13 UI refactor</div></div>
       <div class="stat"><div class="v">34k</div><div class="l">Lignes de TypeScript</div><div class="s">React, Vite, sans backend</div></div>
@@ -652,9 +656,9 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
   <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · La chronologie</span></div>
   <div class="canvas">
     <div class="kicker">La chronologie</div>
-    <h2 class="sm">Six jours, quatre façons de travailler.</h2>
+    <h2 class="sm">Sept jours, cinq façons de travailler.</h2>
     <p class="lede">Je n'ai pas tout parallélisé d'emblée. <b>Chaque régime a commencé quand le précédent coinçait.</b></p>
-    <div class="steps">
+    <div class="steps five">
       <div class="step">
         <div class="n">LUNDI 24</div>
         <div class="t">Une session, une spec</div>
@@ -674,10 +678,16 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
         <div class="flag">99 PR en 90 minutes</div>
       </div>
       <div class="step">
-        <div class="n">MERCREDI → LUNDI</div>
+        <div class="n">MERCREDI → LUNDI MATIN</div>
         <div class="t">Vague 2 et loops</div>
-        <div class="d">Sept sessions pour aller au-delà de la parité, puis deux loops qui relisent et refondent l'UI surface par surface. Lundi, l'Inbox devient une pile, une conversation à la fois.</div>
+        <div class="d">Sept sessions pour aller au-delà de la parité, puis deux loops qui relisent et refondent l'UI surface par surface.</div>
         <div class="flag">61 PR ouvertes par les loops</div>
+      </div>
+      <div class="step">
+        <div class="n">LUNDI 30, APRÈS-MIDI</div>
+        <div class="t">Des workflows d'agents</div>
+        <div class="d">Le go-to-market : quatre workflows de 6 à 11 agents spécialisés, lancés l'un après l'autre.</div>
+        <div class="flag">33 agents en une journée</div>
       </div>
     </div>
     <div class="exit"><span class="lbl">Le point de bascule</span><span>Paralléliser n'a marché qu'après avoir rendu le code découpable. Pas avant.</span></div>
@@ -1104,16 +1114,265 @@ tester won't stumble on gets a trigger.</div>
   <div class="progress"><i></i></div><div class="folio">22</div>
 </section>
 
-<!-- === 23 — SECTION III ================================================= -->
-<section class="slide divider" data-title="III · Ce que j'en retiens" data-sec="Partie III">
+<!-- === III — JOUR 7 : LE GO-TO-MARKET =================================== -->
+<section class="slide divider" data-title="III · Jour 7 : le go-to-market" data-sec="Partie III">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Partie III</span></div>
   <div class="canvas">
-    <div class="num">PARTIE III</div>
+    <div class="num">PARTIE III · LUNDI 30</div>
+    <h2>Jour 7 :<br>le lancement</h2>
+    <p class="lede">Le proto tient debout. La question change : <b>à quoi ressemblerait son lancement ?</b> Un site, une campagne, des films et un brandbook, produits en une journée par des équipes d'agents spécialisés.</p>
+    <div class="meta">
+      <div><b>4 workflows</b>Lancés l'un après l'autre,<br>chacun corrige le précédent</div>
+      <div><b>33 agents</b>Marque, copy, illustration,<br>site, social, email, motion</div>
+      <div><b>1 concept</b>Agorapulse v2, en 2028,<br>illustratif, pas à vendre</div>
+      <div><b>En cours</b>Le brandbook tournait<br>à l'écriture de ce deck</div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">00</div>
+</section>
+
+<!-- === WORKFLOW ========================================================= -->
+<section class="slide" data-title="Un workflow, une équipe" data-sec="III · Jour 7">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · Les workflows</span></div>
+  <div class="canvas">
+    <div class="kicker">Un cran au-dessus des sessions</div>
+    <h2 class="sm">Un workflow, c'est une équipe d'agents qui se passent le travail.</h2>
+    <p class="lede">Plus besoin d'ouvrir une session par rôle à la main : un script décrit les agents, leurs phases et ce que chacun lit avant de commencer. <b>Je lance, je suis l'avancement dans un volet, je relis à la fin.</b></p>
+    <div class="panels two" style="grid-template-columns:1fr 1.1fr">
+      <div class="panel">
+        <header>Le premier, 9 agents<span class="tag">PROMPTS.md</span></header>
+        <div class="body">
+          <ul class="ul tight">
+            <li><b>Fondations</b> : une designer de marque, un copywriter, un photographe produit qui capture le proto</li>
+            <li><b>Production</b>, en parallèle : le site, le social avec display et affichage, les emails, le film</li>
+            <li><b>Relecture</b> : une critique du site et une critique de la campagne, qui corrigent à la source</li>
+            <li>Un volet montre chaque agent et son état ; je clique sur l'un d'eux pour suivre ce qu'il fait</li>
+          </ul>
+          <p class="foot">Chaque phase lit ce que la précédente a produit. Rien ne commence sur une page blanche.</p>
+        </div>
+      </div>
+      <div class="panel dark">
+        <header>Règles non négociables, dans chaque brief<span class="tag">extrait</span></header>
+        <div class="body" style="padding:0">
+          <div class="prompt sm" style="border-left:0;flex:1;background:transparent"><span class="k">NO fabricated proof:</span> no fake customer
+logos, no fake testimonials, no invented
+market stats ("10x faster", "used by
+30,000 brands").
+
+Fernway is presented openly as an
+illustrative demo workspace; any number
+shown must come from the prototype's
+seed data <span class="c">(PROMPT.md)</span>.
+
+<span class="v">English only. Plain, specific, human copy.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">00</div>
+</section>
+
+<!-- === SITE V1 ========================================================== -->
+<section class="slide" data-title="Le site, première version" data-sec="III · Jour 7">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · 01</span></div>
+  <div class="canvas">
+    <div class="kicker">Le site</div>
+    <h2 class="sm">« Agorapulse used to be your tool. Now it's your team. »</h2>
+    <div class="showcase">
+      <div class="art paper"><img src="img/gtm-home.jpg" alt="La home du site Agorapulse v2 : le titre Now it's your team et les six agents en personnages autour d'une carte Done"></div>
+      <div class="txt">
+        <ul class="ul">
+          <li>Home, Agents, Pricing, et une navigation <b>Product · Agents</b> : une vraie hiérarchie de pages</li>
+          <li>Chaque « Try the demo » mène au proto en ligne : la preuve, c'est le produit</li>
+          <li>Le texte, en anglais, part de la spec. Le brief interdit tout chiffre ou témoignage inventé</li>
+          <li>Les personnages des agents, eux, sont <b>recalés</b> dans l'après-midi</li>
+        </ul>
+        <div class="rule-strip" style="margin-top:auto"><span class="lbl">Mon retour</span><span>« C'est un peu trop enfantin. Je vise une ambiance SaaS B2B/B2C. »</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">00</div>
+</section>
+
+<!-- === QUATRE ITÉRATIONS ================================================ -->
+<section class="slide" data-title="Quatre workflows, quatre retours" data-sec="III · Jour 7">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · <b>Les itérations</b></span></div>
+  <div class="canvas">
+    <div class="kicker">Une après-midi</div>
+    <h2 class="sm">Quatre workflows. Chacun part de mon retour sur le précédent.</h2>
+    <p class="lede">Je ne corrige pas les pages une par une. Je dis ce qui ne va pas, et le brief du workflow suivant <b>l'écrit comme une contrainte</b>.</p>
+    <table class="tbl fill compact">
+      <tr><th style="width:15%">Workflow</th><th style="width:43%">Mon retour, tel quel</th><th>Ce que le brief suivant impose</th></tr>
+      <tr><td class="k"><b>v1</b> · 9 agents</td><td><span class="q">« appelle pas le repo public "agorapulse-v2", trouve un nom qui est assez anonyme »</span></td><td>Un repo au nom neutre. Un repo public au nom de la boîte se lit comme officiel</td></tr>
+      <tr><td class="k"><b>Refonte</b> · 7 agents</td><td><span class="q">« la page des agents est bien trop verbeux, les screenshots devraient être un peu + abstraits »</span></td><td>Des scènes animées abstraites à la place des captures, une hiérarchie de pages, une page pricing</td></tr>
+      <tr><td class="k"><b>v3</b> · 6 agents</td><td><span class="q">« bon là c'est beaucoup TROP simpliste. Ça reste une page marketing de vente de SaaS »</span></td><td>Un nombre de mots par page <b>minimum et maximum</b> : 900 à 1 100 pour la home, 16 sections</td></tr>
+      <tr><td class="k"><b>Marque v2</b> · 11 agents</td><td><span class="q">« ajoute un agent pour travailler le branding… un brandbook complet… moins cartoon »</span></td><td>Le brandbook d'abord, des agents en marques géométriques, et tout le reste en découle</td></tr>
+    </table>
+    <div class="exit"><span class="lbl">La leçon</span><span>Un plafond seul ne suffit pas. Donnez une fourchette : sinon, on passe de trop à trop peu.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">00</div>
+</section>
+
+<!-- === SCÈNES =========================================================== -->
+<section class="slide" data-title="Des scènes, pas des captures" data-sec="III · Jour 7">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · 02</span></div>
+  <div class="canvas">
+    <div class="kicker">Montrer l'idée, pas l'écran</div>
+    <h2 class="sm">Des scènes animées à la place des captures.</h2>
+    <div class="showcase">
+      <div class="art paper"><img src="img/gtm-scenes.jpg" alt="La bibliothèque de scènes : le Desk, les huit réseaux, avant et après, le tri, le réglage d'autonomie, l'explication"></div>
+      <div class="txt">
+        <ul class="ul">
+          <li>22 scènes : le Desk, l'autonomie, un relais entre agents, l'avant / après…</li>
+          <li>Des cartes squelettes aux couleurs des agents, et <b>une seule vraie ligne de texte</b> chacune : « Send 4 ready », « Undo · 9 min left »</li>
+          <li>Chacune raconte une petite histoire en 3 à 5 temps, rejouable, et respecte le mouvement réduit</li>
+          <li>Les mêmes scènes servent au site, aux posts et aux films</li>
+        </ul>
+        <div class="rule-strip" style="margin-top:auto"><span class="lbl">Pourquoi</span><span>Une capture vieillit avec le produit et se lit comme un mode d'emploi. Une scène vend l'idée.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">00</div>
+</section>
+
+<!-- === PRICING ========================================================== -->
+<section class="slide" data-title="Pricing" data-sec="III · Jour 7">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · 03</span></div>
+  <div class="canvas">
+    <div class="kicker">Une hypothèse, argumentée</div>
+    <h2 class="sm">« Hire your social media team. »</h2>
+    <div class="showcase">
+      <div class="art paper"><img src="img/gtm-pricing.jpg" alt="La page pricing : trois plans, Core team, Full team et Multi-brand, avec les agents inclus dans chacun"></div>
+      <div class="txt">
+        <ul class="ul">
+          <li>Un prix par espace, sièges humains inclus. <b>Nova, Atlas et Iris sont dans chaque plan</b>, les autres s'ajoutent</li>
+          <li>Pas de crédits IA opaques : le volume est écrit en clair</li>
+          <li>Le niveau d'autonomie <b>n'est jamais une option payante</b></li>
+          <li>Les prix partent de notre artefact concurrents et des pages tarifs publiques de six outils, justifiés dans un fichier à part</li>
+        </ul>
+        <div class="rule-strip" style="margin-top:auto"><span class="lbl">Sur la page</span><span>« Illustrative pricing for a 2028 product concept. Agorapulse v2 is not for sale. »</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">00</div>
+</section>
+
+<!-- === LA CAMPAGNE ====================================================== -->
+<section class="slide" data-title="La campagne" data-sec="III · Jour 7">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · 04</span></div>
+  <div class="canvas">
+    <div class="kicker">« They report to you. »</div>
+    <h2 class="sm">Une campagne de lancement complète, en une passe.</h2>
+    <p class="lede">Toutes les pièces montrent le même organigramme : <b>vous en haut, Claire à côté pour valider, six agents en dessous</b>. Chaque visuel est une page HTML exportée en PNG, rangée dans une galerie.</p>
+    <div class="stats">
+      <div class="stat hot"><div class="v">20</div><div class="l">Visuels sociaux</div><div class="s">LinkedIn, Instagram, X</div></div>
+      <div class="stat"><div class="v">5</div><div class="l">Formats de bannière</div><div class="s">statiques et HTML5</div></div>
+      <div class="stat"><div class="v">3</div><div class="l">Affichages</div><div class="s">billboard, six-sheet, digital</div></div>
+      <div class="stat"><div class="v">3</div><div class="l">Emails</div><div class="s">annonce, waitlist, « Meet Nova »</div></div>
+      <div class="stat hot"><div class="v">2</div><div class="l">Films de lancement</div><div class="s">16:9 et 9:16, codés en Remotion</div></div>
+      <div class="stat"><div class="v">41</div><div class="l">PNG exportés</div><div class="s">depuis le HTML, à 2×</div></div>
+      <div class="stat"><div class="v">22</div><div class="l">Scènes animées</div><div class="s">partagées site, social, films</div></div>
+      <div class="stat"><div class="v">9</div><div class="l">Agents pour tout produire</div><div class="s">le premier workflow</div></div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">00</div>
+</section>
+
+<!-- === LE BRANDBOOK ===================================================== -->
+<section class="slide" data-title="Le brandbook d'abord" data-sec="III · Jour 7">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · 05</span></div>
+  <div class="canvas">
+    <div class="kicker">Le quatrième workflow</div>
+    <h2 class="sm">Le brandbook d'abord, tout le reste en découle.</h2>
+    <p class="lede">La leçon du jour : le style se décide <b>avant</b> de produire une quarantaine de pièces, pas après. Le quatrième workflow remet les choses dans l'ordre : 11 agents, quatre phases.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="n">01 · MARQUE</div>
+        <div class="t">Un directeur de marque, seul</div>
+        <div class="d">Voix, couleurs, typo, mouvement, grilles. Les six agents deviennent des marques géométriques : bulle, trajectoire, lentille, ondes, feuille, cadre. Plus de visage.</div>
+        <div class="flag">brandbook en ligne + PDF</div>
+      </div>
+      <div class="step">
+        <div class="n">02 · SCÈNES</div>
+        <div class="t">Un illustrateur</div>
+        <div class="d">Les scènes animées sont refaites sur ces règles, avec les marques à la place des personnages.</div>
+        <div class="flag">+ PNG pour social et emails</div>
+      </div>
+      <div class="step">
+        <div class="n">03 · DÉRIVER</div>
+        <div class="t">Sept agents en parallèle</div>
+        <div class="d">Le site v3, de nouvelles familles de posts sociaux, les bannières, l'affichage, les emails et les deux films, tous tirés du brandbook.</div>
+        <div class="flag">plus que des posts d'agents</div>
+      </div>
+      <div class="step">
+        <div class="n">04 · AUDIT</div>
+        <div class="t">Deux gardiens</div>
+        <div class="d">Une critique du site page par page, et un gardien de marque qui passe chaque pièce à la checklist et corrige à la source.</div>
+        <div class="flag">galerie refaite à la fin</div>
+      </div>
+    </div>
+    <div class="exit"><span class="lbl">Référence visée</span><span>Linear, Notion AI, Intercom Fin : la personnalité vient de la voix, de la couleur et du mouvement.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">00</div>
+</section>
+
+<!-- === PENDANT CE TEMPS, LE PROTO ======================================= -->
+<section class="slide" data-title="Pendant ce temps, le proto" data-sec="III · Jour 7">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · 06</span></div>
+  <div class="canvas">
+    <div class="kicker">Le même jour, sur Protopulse</div>
+    <h2 class="sm">Pendant ce temps, le proto continue d'avancer.</h2>
+    <p class="lede">Le GTM n'a rien arrêté : la loop a fini sa passe le matin, et des sessions courtes ont livré des finitions. <b>14 PR ouvertes dans la journée, 13 mergées.</b></p>
+    <div class="panels two">
+      <div class="panel">
+        <header>La loop UI refactor, le matin<span class="tag">7 PR</span></header>
+        <div class="body">
+          <ul class="ul tight">
+            <li>Une seule liste de posts publiés, une seule fiche de post</li>
+            <li>Listening : les mentions à traiter tiennent en une ligne de lot</li>
+            <li>Le panneau d'idée garde le post en vue</li>
+            <li>Le graphe de campagne nomme ses points avec de vrais jours</li>
+            <li>Composer et éditeur de clip mesurés : rien à changer, et elle le dit</li>
+          </ul>
+        </div>
+      </div>
+      <div class="panel dark">
+        <header>Des sessions courtes, en parallèle<span class="tag">7 PR</span></header>
+        <div class="body">
+          <ul class="ul tight">
+            <li><b>L'Inbox devient une pile</b> : une conversation à la fois</li>
+            <li>Le Desk regroupe ses actions en un seul bloc</li>
+            <li>Les pastilles ne sont bleues que si on peut cliquer dessus</li>
+            <li>Les menus de sentiment montrent l'icône et la couleur de l'humeur</li>
+            <li>La promotion payante revient, après un retrait de trop</li>
+          </ul>
+          <p class="foot">Mon message le plus utile du matin, à la loop : « arrête de me demander d'exécuter ces commandes ».</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">00</div>
+</section>
+
+<!-- === 23 — SECTION III ================================================= -->
+<section class="slide divider" data-title="IV · Ce que j'en retiens" data-sec="Partie IV">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">Partie IV</span></div>
+  <div class="canvas">
+    <div class="num">PARTIE IV</div>
     <h2>Ce que<br>j'en retiens</h2>
     <p class="lede">Ce qui a cassé, ce que mon travail est devenu, et la version courte de la méthode, <b>pour la refaire sur votre sujet</b>.</p>
     <div class="meta">
-      <div><b>Les pièges</b>Six, tous rencontrés,<br>tous transformés en règle</div>
+      <div><b>Les pièges</b>Huit, tous rencontrés,<br>tous transformés en règle</div>
       <div><b>Mon rôle</b>Moins faire,<br>plus trancher</div>
       <div><b>La méthode</b>Quatre étapes,<br>les deux premières suffisent</div>
     </div>
@@ -1122,28 +1381,30 @@ tester won't stumble on gets a trigger.</div>
 </section>
 
 <!-- === 24 — LES PIÈGES ================================================== -->
-<section class="slide" data-title="Les pièges" data-sec="III · Ce que j'en retiens">
+<section class="slide" data-title="Les pièges" data-sec="IV · Ce que j'en retiens">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · Les pièges</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">IV · Les pièges</span></div>
   <div class="canvas">
     <div class="kicker">Rencontrés en vrai</div>
-    <h2 class="sm">Six pièges, et la règle qui les a fermés.</h2>
-    <div class="claims fill">
+    <h2 class="sm">Huit pièges, et la règle qui les a fermés.</h2>
+    <div class="claims fill compact">
       <div class="claim"><span class="n">01</span><div class="cb"><h3>Deux PR vertes cassent main ensemble</h3><p>Les PR 37 et 50 passaient chacune. Ensemble, non. <b>Règle :</b> re-merger main dans la branche et tout relancer juste avant de merger.</p></div></div>
       <div class="claim"><span class="n">02</span><div class="cb"><h3>Paralléliser trop tôt</h3><p>Six sessions sur les mêmes fichiers centraux, c'est des conflits en continu. <b>Règle :</b> une phase 0 seule, puis qui possède quoi.</p></div></div>
       <div class="claim"><span class="n">03</span><div class="cb"><h3>Une loop trop prudente</h3><p>Trois tours de suite, rien que des corrections invisibles. <b>Règle :</b> lui dire explicitement d'oser une refonte, preuves à l'appui.</p></div></div>
       <div class="claim"><span class="n">04</span><div class="cb"><h3>Des idées trop malines</h3><p>Brillantes sur le papier, incompréhensibles pour un SMM. <b>Règle :</b> cinq secondes, une phrase, un exemple.</p></div></div>
       <div class="claim"><span class="n">05</span><div class="cb"><h3>Ce que le testeur ne trouve pas n'existe pas</h3><p>Une capacité cachée ne sert à rien en test. <b>Règle :</b> chaque agent expose ses déclencheurs dans le panneau modérateur.</p></div></div>
       <div class="claim"><span class="n">06</span><div class="cb"><h3>Un onglet vide ne prouve rien</h3><p>Le texte coupé de l'Inbox ne se voyait qu'avec des données. <b>Règle :</b> remplir d'abord, puis tout balayer à trois tailles.</p></div></div>
+      <div class="claim"><span class="n">07</span><div class="cb"><h3>Trop, puis trop peu</h3><p>Le site est passé de 2 000 mots par page à 350, recalé deux fois. <b>Règle :</b> une fourchette, un minimum et un maximum.</p></div></div>
+      <div class="claim"><span class="n">08</span><div class="cb"><h3>Le style arrêté trop tard</h3><p>Une quarantaine de pièces avec des personnages jugés trop enfantins. <b>Règle :</b> le brandbook d'abord, la production ensuite.</p></div></div>
     </div>
   </div>
   <div class="progress"><i></i></div><div class="folio">24</div>
 </section>
 
 <!-- === 25 — MON RÔLE ==================================================== -->
-<section class="slide" data-title="Mon rôle a changé" data-sec="III · Ce que j'en retiens">
+<section class="slide" data-title="Mon rôle a changé" data-sec="IV · Ce que j'en retiens">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · Mon rôle</span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">IV · Mon rôle</span></div>
   <div class="canvas">
     <div class="kicker">Ce que mon travail est devenu</div>
     <h2 class="sm">Moins faire. Plus <span class="hi">trancher</span>.</h2>
@@ -1180,9 +1441,9 @@ tester won't stumble on gets a trigger.</div>
 </section>
 
 <!-- === 26 — LA MÉTHODE ================================================== -->
-<section class="slide" data-title="La méthode, en quatre étapes" data-sec="III · Ce que j'en retiens">
+<section class="slide" data-title="La méthode, en quatre étapes" data-sec="IV · Ce que j'en retiens">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · <b>La méthode</b></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">IV · <b>La méthode</b></span></div>
   <div class="canvas">
     <div class="kicker">Pour la refaire sur votre sujet</div>
     <h2 class="sm">Quatre étapes. Commencez par les deux premières.</h2>

@@ -431,19 +431,22 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
 .team li b{color:var(--text-default);font-weight:700;font-size:22px;letter-spacing:-.01em}
 .team li .x{font:500 13px/1 var(--mono);color:var(--text-tertiary);margin-left:8px}
 /* photo de groupe : un tirage posé de travers, légende à droite */
-.groupshot{display:grid;grid-template-columns:1.75fr 1fr;gap:44px;margin-top:22px;flex:1;min-height:0;align-items:center}
+.groupshot{display:grid;grid-template-columns:1.45fr 1fr;gap:40px;margin-top:22px;flex:1;min-height:0;align-items:center}
 .print{background:#fff;padding:16px 16px 0;border:1px solid var(--border-subtle);box-shadow:0 24px 60px rgba(16,24,39,.16);transform:rotate(-1.2deg);margin:0}
 .print img{display:block;width:100%;height:auto}
 .print figcaption{font:500 15px/1 var(--mono);color:var(--text-secondary);padding:16px 4px 18px}
-.legend h4{font-family:var(--disp);font-weight:800;font-size:28px;letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--border-strong);padding-bottom:10px}
-.legend h4 span{font:500 14px/1 var(--mono);color:var(--text-tertiary)}
-.legend ul{list-style:none;margin:12px 0 30px}
-.legend li{display:flex;align-items:center;gap:14px;font-family:var(--sans);font-weight:600;font-size:20px;padding:8px 0;border-bottom:1px solid var(--border-hairline)}
-.legend li i{width:16px;height:16px;border-radius:50%;flex:none}
-.legend li span{margin-left:auto;font:500 15px/1 var(--mono);color:var(--text-secondary)}
-.legend .human{font-family:var(--sans);font-weight:500;font-size:19px;line-height:1.45;color:var(--text-secondary);border-left:6px solid var(--accent);padding-left:16px}
-.legend .human b{color:var(--text-default)}
 .slide.active .print{animation:rise .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:.3s}
+.legend h4{font-family:var(--disp);font-weight:800;font-size:24px;letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--border-strong);padding-bottom:8px}
+.legend h4 span{font:500 13px/1 var(--mono);color:var(--text-tertiary)}
+.legend ul{list-style:none;margin:4px 0 18px}
+.legend li{display:flex;align-items:flex-start;gap:12px;padding:7px 0;border-bottom:1px solid var(--border-hairline)}
+.legend li i{width:18px;height:18px;border-radius:5px;flex:none;margin-top:3px}
+.legend li div{display:flex;flex-direction:column;gap:2px}
+.legend li b{font-family:var(--sans);font-weight:700;font-size:18px;color:var(--text-default)}
+.legend li small{font-family:var(--sans);font-weight:500;font-size:14.5px;line-height:1.35;color:var(--text-secondary)}
+.legend li span{margin-left:auto;font:500 14px/1 var(--mono);color:var(--text-secondary);padding-top:5px}
+.legend .human{font-family:var(--sans);font-weight:500;font-size:17px;line-height:1.4;color:var(--text-secondary);border-left:6px solid var(--accent);padding-left:14px}
+.legend .human b{color:var(--text-default)}
 /* mosaïque de posts : montrés en entier, jamais rognés */
 .mosaic{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:30px;align-items:end;flex:1;min-height:0}
 .mosaic img{width:100%;height:auto;display:block;border:1px solid var(--border-subtle)}
@@ -1296,10 +1299,10 @@ seed data <span class="c">(PROMPT.md)</span>.
       <figure class="print"><img src="img/meet-the-team.jpg" alt="Photo de groupe : toute l'équipe sur quatre gradins, en t-shirts aux couleurs de chaque métier, sous le panneau Protopulse × deskmates, Matt au centre du premier rang"><figcaption>1er décembre 2026 · 88 agents et 1 humain. Personne n'a cligné des yeux.</figcaption></figure>
       <div class="legend">
         <h4>Protopulse <span>49 sessions</span></h4>
-        <ul><li><i style="background:#344563"></i>Pilotage<span>5</span></li><li><i style="background:#DC6A30"></i>Agents produit<span>21</span></li><li><i style="background:#8A62CC"></i>Design<span>14</span></li><li><i style="background:#12AABA"></i>Marque produit<span>9</span></li></ul>
+        <ul><li><i style="background:#1E2438"></i><div><b>Pilotage</b><small>Orchestrator, Prompt Engineers, Release Managers</small></div><span>5</span></li><li><i style="background:#F07F2C"></i><div><b>Agents produit</b><small>Platform Engineer, Agent Owners</small></div><span>21</span></li><li><i style="background:#7D45B8"></i><div><b>Design</b><small>UI Quality Reviewer, Loop Reviewers, Feature Designers, Media Producer</small></div><span>14</span></li><li><i style="background:#3BB4DE"></i><div><b>Marque produit</b><small>Brand Lead, Brand Implementers</small></div><span>9</span></li></ul>
         <h4>deskmates <span>39 agents</span></h4>
-        <ul><li><i style="background:#CC2878"></i>Marque<span>6</span></li><li><i style="background:#42B85A"></i>Mots et prix<span>4</span></li><li><i style="background:#12A87A"></i>Images<span>6</span></li><li><i style="background:#C18A0E"></i>Site<span>15</span></li><li><i style="background:#5E6E86"></i>Campagne<span>8</span></li></ul>
-        <p class="human"><b>Au premier rang, au centre :</b> Matt, le seul humain. Il tranche.</p>
+        <ul><li><i style="background:#C8287A"></i><div><b>Marque</b><small>Brand Director, Brand Designer, Art Directors, Brand Guardian</small></div><span>6</span></li><li><i style="background:#8FD14F"></i><div><b>Mots et prix</b><small>Product Marketer, Copy Editor, SaaS Copywriter, Pricing Strategist</small></div><span>4</span></li><li><i style="background:#1E7F45"></i><div><b>Images</b><small>Product Photographer, Motion Illustrators, Motion Designers</small></div><span>6</span></li><li><i style="background:#F2BC2E"></i><div><b>Site</b><small>Lead Design Engineers, Design Engineers, Site Critic, Web Designer</small></div><span>15</span></li><li><i style="background:#6B6F76"></i><div><b>Campagne</b><small>Social Designers, Production Designer, Email Developer, Campaign Critic</small></div><span>8</span></li></ul>
+        <p class="human"><b>Au centre, en blazer :</b> Matt, le seul humain. Il tranche.</p>
       </div>
     </div>
   </div>

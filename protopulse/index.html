@@ -447,30 +447,6 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
 .legend li span{margin-left:auto;font:500 14px/1 var(--mono);color:var(--text-secondary);padding-top:5px}
 .legend .human{font-family:var(--sans);font-weight:500;font-size:17px;line-height:1.4;color:var(--text-secondary);border-left:6px solid var(--accent);padding-left:14px}
 .legend .human b{color:var(--text-default)}
-/* org chart : Matt, six managers, leurs équipes */
-.oc{display:flex;flex-direction:column;align-items:center;margin-top:8px;flex:1;min-height:0}
-.oc-ceo{background:var(--accent);color:#fff;padding:12px 34px;text-align:center}
-.oc-ceo b{display:block;font-family:var(--disp);font-weight:900;font-size:28px;letter-spacing:-.02em}
-.oc-ceo small{font:500 13px/1.4 var(--mono)}
-.oc-vl{width:2px;height:26px;background:var(--border-strong)}
-.oc-row{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;width:100%;position:relative;padding-top:20px}
-.oc-row::before{content:'';position:absolute;top:0;left:calc(100%/12);right:calc(100%/12);height:2px;background:var(--border-strong)}
-.oc-col{position:relative;display:flex;flex-direction:column}
-.oc-col::before{content:'';position:absolute;top:-20px;left:50%;width:2px;height:20px;background:var(--border-strong)}
-.oc-mgr{background:var(--invert-bg);color:#fff;border-top:6px solid;padding:12px 14px}
-.oc-mgr b{display:block;font-family:var(--disp);font-weight:800;font-size:21px;letter-spacing:-.02em}
-.oc-mgr small{font:500 12.5px/1.4 var(--mono);color:var(--invert-fg-soft)}
-.oc-rep{list-style:none;border:2px solid var(--border-strong);border-top:0;padding:6px 14px 8px}
-.oc-rep li{padding:6px 0;border-bottom:1px solid var(--border-subtle);font-family:var(--sans);font-size:16.5px;line-height:1.3}
-.oc-rep li:last-child{border-bottom:0}
-.oc-rep li b{display:block;font-weight:700;color:var(--text-default)}
-.oc-rep li span{font:500 13px/1.3 var(--mono);color:var(--text-secondary)}
-.oc-direct{margin-top:auto;width:100%;display:flex;gap:22px;align-items:center;background:var(--surface-sunken);border-left:8px solid var(--accent);padding:16px 22px}
-.oc-direct .lbl{font:700 13px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--accent);flex:none}
-.oc-direct span:last-child{font-family:var(--sans);font-weight:600;font-size:19px;line-height:1.4}
-.oc-note{margin-top:14px;font:500 14px/1.5 var(--mono);color:var(--text-tertiary)}
-.slide.active .oc-ceo,.slide.active .oc-col,.slide.active .oc-direct{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
-.slide.active .oc-col{animation-delay:.25s}.slide.active .oc-direct{animation-delay:.45s}
 /* mosaïque de posts : montrés en entier, jamais rognés */
 .mosaic{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:30px;align-items:end;flex:1;min-height:0}
 .mosaic img{width:100%;height:auto;display:block;border:1px solid var(--border-subtle)}
@@ -1360,49 +1336,6 @@ seed data <span class="c">(PROMPT.md)</span>.
         <p class="human"><b>Au centre du premier rang :</b> Matt, le seul humain. Il fait coucou, lui aussi.</p>
       </div>
     </div>
-  </div>
-  <div class="progress"><i></i></div><div class="folio">00</div>
-</section>
-
-<!-- === ORG CHART ====================================================== -->
-<section class="slide" data-title="Org chart" data-sec="III · Le lancement">
-  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · <b>Org chart</b></span></div>
-  <div class="canvas">
-    <div class="kicker">Qui a lancé qui</div>
-    <h2 class="sm">Qui était le chef de qui.</h2>
-    <div class="oc">
-      <div class="oc-ceo"><b>Matt</b><small>CEO, le seul humain</small></div>
-      <div class="oc-vl"></div>
-      <div class="oc-row">
-        <div class="oc-col">
-          <div class="oc-mgr" style="border-top-color:#344563"><b>Orchestrator</b><small>La session de départ, 24/11</small></div>
-          <ul class="oc-rep"><li><b>Ideas Designer</b></li><li><b>Playbook × Agents Designer</b></li><li><b>UI Quality Reviewer</b></li></ul>
-        </div>
-        <div class="oc-col">
-          <div class="oc-mgr" style="border-top-color:#DC6A30"><b>Prompt Engineer</b><small>Vagues 1 et 2</small></div>
-          <ul class="oc-rep"><li><b>Platform Engineer</b><span>phase 0</span></li><li><b>Agent Owners</b><span>×6 · vague 1</span></li><li><b>Agent Owners</b><span>×6 · vague 2</span></li><li><b>Trust Lead</b><span>vague 2</span></li></ul>
-        </div>
-        <div class="oc-col">
-          <div class="oc-mgr" style="border-top-color:#DC6A30"><b>Prompt Engineer</b><small>La parité, 30/11</small></div>
-          <ul class="oc-rep"><li><b>Agent Owners</b><span>×6 · parité</span></li><li><b>Admin Owner</b></li></ul>
-        </div>
-        <div class="oc-col">
-          <div class="oc-mgr" style="border-top-color:#12AABA"><b>Brand Lead</b><small>Le produit au brandbook</small></div>
-          <ul class="oc-rep"><li><b>Brand Implementers</b><span>×8 · un écran chacun</span></li></ul>
-        </div>
-        <div class="oc-col">
-          <div class="oc-mgr" style="border-top-color:#12A87A"><b>Video Lead</b><small>Le clipping vidéo</small></div>
-          <ul class="oc-rep"><li><b>Media Producer</b><span>vidéos, voix, transcripts</span></li></ul>
-        </div>
-        <div class="oc-col">
-          <div class="oc-mgr" style="border-top-color:#CC2878"><b>Marketing Lead</b><small>deskmates, 30/11 → 1er/12</small></div>
-          <ul class="oc-rep"><li><b>Workflow v1</b><span>9 agents</span></li><li><b>Refonte</b><span>7 agents</span></li><li><b>v3</b><span>6 agents</span></li><li><b>Marque v2</b><span>11 agents</span></li><li><b>Social v3</b><span>4 agents</span></li><li><b>Solos</b><span>2 agents</span></li><li><b>Site v4</b><span>~15 agents</span></li></ul>
-        </div>
-      </div>
-      <div class="oc-direct"><span class="lbl">Rattachés directement à Matt</span><span>Loop Reviewers ×2 · Release Managers ×2 · Feature Designers ×7 : composer, autonomie, onboarding, aperçu des posts, panneau, Desk, sentiment</span></div>
-    </div>
-    <p class="oc-note">Reconstitué à partir des messages entre sessions : une session « rapporte » à celle qui l'a lancée. Aucun 1:1 n'a eu lieu. Tout le monde a reporté par message.</p>
   </div>
   <div class="progress"><i></i></div><div class="folio">00</div>
 </section>

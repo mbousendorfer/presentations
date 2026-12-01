@@ -425,6 +425,7 @@ body.editing [contenteditable]:focus{outline:2px solid var(--orange)}
 .steps.five{grid-template-columns:repeat(5,1fr)}
 /* équipe d'agents : cinq colonnes de métiers */
 .panels.five{grid-template-columns:repeat(5,1fr);gap:18px;margin-top:26px}
+.panels.four{grid-template-columns:repeat(4,1fr);gap:22px;margin-top:26px}
 .team{list-style:none;display:flex;flex-direction:column;gap:26px}
 .team li{font-family:var(--sans);font-weight:500;font-size:19px;line-height:1.42;color:var(--text-secondary)}
 .team li b{color:var(--text-default);font-weight:700;font-size:22px;letter-spacing:-.01em}
@@ -827,6 +828,36 @@ qu'il utilise un vrai produit.</div>
   <div class="progress"><i></i></div><div class="folio">14</div>
 </section>
 
+<!-- === L'ÉQUIPE PROTOPULSE ============================================= -->
+<section class="slide" data-title="L'équipe Protopulse" data-sec="II · Comment">
+  <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="topbar"><span>Agorapulse · Product</span><span class="sec">II · <b>L'équipe</b></span></div>
+  <div class="canvas">
+    <div class="kicker">Toutes les sessions du proto, du 24/11 au 1er/12</div>
+    <h2 class="sm">L'équipe Protopulse : 49 sessions, une par mission.</h2>
+    <div class="panels four">
+      <div class="panel">
+        <header>Pilotage<span class="tag">5 sessions</span></header>
+        <div class="body"><ul class="team"><li><b>Orchestrator</b><span class="x">×1</span><br>M’interviewe, écrit la spec, lance les autres sessions</li><li><b>Prompt Engineers</b><span class="x">×2</span><br>Écrivent les prompts des vagues, relaient mes réponses</li><li><b>Release Managers</b><span class="x">×2</span><br>Vérifient que chaque PR merge et que main build</li></ul></div>
+      </div>
+      <div class="panel">
+        <header>Agents produit<span class="tag">21 sessions</span></header>
+        <div class="body"><ul class="team"><li><b>Platform Engineer</b><span class="x">×1</span><br>La phase 0 : un module par agent, la CI</li><li><b>Agent Owners, vague 1</b><span class="x">×6</span><br>Un par agent : la parité, module par module</li><li><b>Agent Owners, vague 2</b><span class="x">×7</span><br>Ce que le marché ne fait pas, plus un Trust Lead</li><li><b>Agent Owners, parité</b><span class="x">×7</span><br>La parité complète, plus un Admin Owner</li></ul></div>
+      </div>
+      <div class="panel">
+        <header>Design<span class="tag">14 sessions</span></header>
+        <div class="body"><ul class="team"><li><b>UI Quality Reviewer</b><span class="x">×1</span><br>Une variante par motif, mobile et sombre vérifiés</li><li><b>Loop Reviewers</b><span class="x">×2</span><br>UI next level et UI refactor, en continu</li><li><b>Feature Designers</b><span class="x">×10</span><br>Un chantier chacun : Ideas, autonomie, composer, onboarding…</li><li><b>Media Producer</b><span class="x">×1</span><br>Vidéos, voix et transcripts de la démo</li></ul></div>
+      </div>
+      <div class="panel">
+        <header>Marque<span class="tag">9 sessions</span></header>
+        <div class="body"><ul class="team"><li><b>Brand Lead</b><span class="x">×1</span><br>Pose les fondations du brandbook dans le produit</li><li><b>Brand Implementers</b><span class="x">×8</span><br>Un écran chacun : Desk, Inbox, Publishing, Insights, Listening, Video, Agents, onboarding</li></ul></div>
+      </div>
+    </div>
+    <div class="exit"><span class="lbl">Les deux dernières vagues</span><span>La parité complète avec Agorapulse, lancée le 30/11, et le passage du produit au brandbook, ce matin : huit écrans en parallèle.</span></div>
+  </div>
+  <div class="progress"><i></i></div><div class="folio">00</div>
+</section>
+
 <!-- === 15 — PHASE 0 ===================================================== -->
 <section class="slide" data-title="Phase 0" data-sec="II · Comment">
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -866,7 +897,7 @@ qu'il utilise un vrai produit.</div>
             <li>Tu lis son état et <b>ses contrats</b></li>
             <li>Besoin d'autre chose ? Une demande écrite, et en attendant une version dégradée propre, <b>jamais un bouton mort</b></li>
           </ul>
-          <p class="foot">C'est la slide 18.</p>
+          <p class="foot">Voir « Les sessions se parlent ».</p>
         </div>
       </div>
     </div>
@@ -1211,7 +1242,7 @@ seed data <span class="c">(PROMPT.md)</span>.
   <div class="cols"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   <div class="topbar"><span>Agorapulse · Product</span><span class="sec">III · <b>L'équipe</b></span></div>
   <div class="canvas">
-    <div class="kicker">Les 37 agents des cinq workflows</div>
+    <div class="kicker">Les 37 agents des cinq workflows, et deux en renfort</div>
     <h2 class="sm">L'équipe : une agence complète, montée pour deux jours.</h2>
     <div class="panels five">
       <div class="panel">
@@ -1227,12 +1258,12 @@ seed data <span class="c">(PROMPT.md)</span>.
         <div class="body"><ul class="team"><li><b>Product Photographer</b><span class="x">×1</span><br>Capture le vrai proto pour le site et les films</li><li><b>Motion Illustrators</b><span class="x">×3</span><br>Les scènes SVG animées, refaites trois fois</li><li><b>Motion Designers</b><span class="x">×2</span><br>Les deux films de lancement, codés en Remotion</li></ul></div>
       </div>
       <div class="panel">
-        <header>Site<span class="tag">14 agents</span></header>
-        <div class="body"><ul class="team"><li><b>Lead Design Engineers</b><span class="x">×4</span><br>Le shell, la home et le pricing</li><li><b>Design Engineers</b><span class="x">×6</span><br>Les pages produit et les sept pages agents</li><li><b>Site Critic</b><span class="x">×4</span><br>Navigue dans un vrai navigateur, corrige ce qu’il trouve</li></ul></div>
+        <header>Site<span class="tag">15 agents</span></header>
+        <div class="body"><ul class="team"><li><b>Lead Design Engineers</b><span class="x">×4</span><br>Le shell, la home et le pricing</li><li><b>Design Engineers</b><span class="x">×6</span><br>Les pages produit et les sept pages agents</li><li><b>Site Critic</b><span class="x">×4</span><br>Navigue dans un vrai navigateur, corrige ce qu’il trouve</li><li><b>Web Designer</b><span class="x">×1, seul</span><br>Passe le site au style des posts, ce matin</li></ul></div>
       </div>
       <div class="panel">
-        <header>Campagne<span class="tag">7 agents</span></header>
-        <div class="body"><ul class="team"><li><b>Social Designers</b><span class="x">×4</span><br>Les familles de posts, deux par deux</li><li><b>Production Designer</b><span class="x">×1</span><br>Bannières, affichage et emails sur le brandbook</li><li><b>Email Developer</b><span class="x">×1</span><br>Trois emails, HTML et texte</li><li><b>Campaign Critic</b><span class="x">×1</span><br>Relit chaque pièce, poids, zones de sécurité</li></ul></div>
+        <header>Campagne<span class="tag">8 agents</span></header>
+        <div class="body"><ul class="team"><li><b>Social Designers</b><span class="x">×4 + 1 seul</span><br>Les familles de posts, puis les versions claires</li><li><b>Production Designer</b><span class="x">×1</span><br>Bannières, affichage et emails sur le brandbook</li><li><b>Email Developer</b><span class="x">×1</span><br>Trois emails, HTML et texte</li><li><b>Campaign Critic</b><span class="x">×1</span><br>Relit chaque pièce, poids, zones de sécurité</li></ul></div>
       </div>
     </div>
     <div class="exit"><span class="lbl">Au-dessus d'eux</span><span>Une session qui écrit les briefs et coordonne, et moi qui tranche. Le Site Critic a été appelé quatre fois.</span></div>
